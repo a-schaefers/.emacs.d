@@ -114,8 +114,19 @@ Habits:
 ## Checks before handing back a change
 
 ```sh
-# init.el and every module parse
-for f in init.el modules/*.el; do
+# init.el and every module parse (the modules in manifest order; a new
+# module gets a line here too)
+for f in init.el \
+         modules/init-defaults.el \
+         modules/init-elpaca.el \
+         modules/init-look.el \
+         modules/init-env.el \
+         modules/init-completion.el \
+         modules/init-review.el \
+         modules/init-lisp.el \
+         modules/init-comms.el \
+         modules/init-media.el \
+         modules/init-ai.el; do
   emacs -Q --batch --eval "(with-temp-buffer (insert-file-contents \"$f\") (emacs-lisp-mode) (check-parens))"
 done
 
