@@ -2,15 +2,15 @@
 
 ;;; Commentary:
 ;;
-;; The module manifest: modules/init-NAME.el, loaded in order.  A module
-;; that fails is logged and skipped so the rest still boots.  See README.txt.
+;; The module manifest: modules/NAME.el, loaded in order.  A module that
+;; fails is logged and skipped so the rest still boots.  See README.txt.
 
 ;;; Code:
 
 ;;;; Boot
 
 (defvar boot-modules-directory (locate-user-emacs-file "modules/")
-  "Directory holding the init-NAME.el modules.")
+  "Directory holding the modules, init-NAME.el each.")
 
 (defvar boot-log nil
   "Modules loaded by `boot', in order.
@@ -22,7 +22,7 @@ Each element is (MODULE SECONDS ERROR); ERROR is nil when MODULE loaded.")
 
 (defun boot--file (module)
   "Return the file name, without extension, of MODULE."
-  (expand-file-name (format "init-%s" module) boot-modules-directory))
+  (expand-file-name (symbol-name module) boot-modules-directory))
 
 (defun boot--after-load-functions ()
   "Return every function waiting in `after-load-alist'."
@@ -94,8 +94,7 @@ An error is shown as a warning and does not stop the boot."
     (condition-case e
         (boot--track module
                      (lambda ()
-                       (require (intern (format "init-%s" module))
-                                (boot--file module))))
+                       (require module (boot--file module))))
       (error
        (setq err e)
        (display-warning 'boot (format "Module %s failed: %S" module e) :error)))
@@ -103,12 +102,12 @@ An error is shown as a warning and does not stop the boot."
                            (list (list module (- (float-time) start) err))))))
 
 (defmacro boot (&rest modules)
-  "Load MODULES, symbols naming modules/init-MODULE.el, in order.
+  "Load MODULES, symbols naming modules/MODULE.el, in order.
 Each module's queued Elpaca forms run before the next module loads."
   `(progn ,@(mapcar (lambda (m) `(boot--load ',m)) modules)))
 
 (defun boot-reload (module)
-  "Evaluate MODULE, a symbol naming modules/init-MODULE.el, again.
+  "Evaluate MODULE, a symbol naming modules/MODULE.el, again.
 What happens, tested in the running Emacs:
 
 - The file is loaded, so its top-level forms run again, in order.
@@ -144,6 +143,15 @@ What happens, tested in the running Emacs:
 
 ;;;; Modules
 
-(boot defaults elpaca look env completion review lisp comms media ai)
+(boot init-defaults
+      init-elpaca
+      init-look
+      init-env
+      init-completion
+      init-review
+      init-lisp
+      init-comms
+      init-media
+      init-ai)
 
 ;;; init.el ends here
