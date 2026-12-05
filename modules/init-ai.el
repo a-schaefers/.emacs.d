@@ -28,6 +28,8 @@
 ;; answer).  Built for Workbench: https://github.com/a-schaefers/workbench
 ;;
 ;;   F12      show or hide it from anywhere (selects it if in another window)
+;;   `        drop it down from the top of the frame, Quake-style, and back
+;;            up (C-u ` types a real backtick)
 ;;   RET      send the line            M-p / M-n  history
 ;;   C-c C-c  interrupt it (Escape too, while it thinks)
 ;;   C-c C-a  answer its question or permission prompt (/answer)
@@ -52,8 +54,19 @@
   ;; :ensure (:host github :repo "emacs-os/emacs-os-commander")
   :ensure (:repo "~/repos/emacs-os-commander")
   :commands (emacs-os-commander emacs-os-commander-buffer
-             emacs-os-commander-start-orchestrator)
-  :bind ("<f12>" . emacs-os-commander-toggle)
+             emacs-os-commander-start-orchestrator
+             emacs-os-commander-drop-down)
+  :preface
+  (defun my/commander-drop-down-or-backtick (arg)
+    "Drop the emacs-os commander down, or with ARG insert a backtick.
+Bare backtick is the Quake key: it runs `emacs-os-commander-drop-down'.
+With a prefix argument it types a real backtick instead."
+    (interactive "P")
+    (if arg
+        (insert "`")
+      (emacs-os-commander-drop-down)))
+  :bind (("<f12>" . emacs-os-commander-toggle)
+         ("`" . my/commander-drop-down-or-backtick))
   :init
   (setq initial-buffer-choice #'emacs-os-commander-buffer))
 
