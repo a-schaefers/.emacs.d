@@ -40,7 +40,7 @@ STRUCTURE
     lisp                slime, paredit, crux
     comms               wanderlust, rcirc
     media               emms, jellyfin, elcava, embr
-    ai                  emacs-os-mcp
+    ai                  emacs-os-mcp, the emacs-os commander
 
   a module that fails is logged in boot-log and skipped; the rest still
   boots.  M-x boot-reload reloads one module in the running Emacs.
@@ -51,6 +51,25 @@ STRUCTURE
     themeit             font, theme, frame and UI settings
     env-manager         env vars and PATH
     better-shell-lite   a shell in the current directory
+
+
+EMACS-OS COMMANDER
+------------------
+
+  Emacs starts in *emacs-os commander*, a comint REPL whose other end
+  is the Workbench orchestrator (https://github.com/a-schaefers/workbench):
+  a Claude Code session in workbench mode in ~/repos/emacs-os-commander,
+  the package's own repo, which answers by driving this Emacs over
+  emacs-os-mcp.  Each line goes over Workbench's chat API with the agent
+  token emacs-os-commander, read from ~/.authinfo:
+
+    machine localhost port 8090 login emacs-os-commander password wba-...
+
+  M-x emacs-os-commander brings it back.  /start launches the
+  orchestrator in tmux, /status checks that it listens, /help lists the
+  rest.  The header line ends with tmux attach -t emacs-os-commander, to
+  watch the orchestrator or answer its prompts.  C-c C-c stops waiting;
+  M-p / M-n walk the history.
 
 
 SLIME

@@ -16,7 +16,7 @@
         themeit/theme-builtin t
         themeit/theme 'modus-vivendi
         themeit/alpha-background nil
-        themeit/startup-screen t
+        themeit/startup-screen nil      ; the emacs-os commander (init-ai) instead
         themeit/kill-scratch t
         themeit/line-numbers nil
         themeit/hl-line t

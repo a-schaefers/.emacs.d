@@ -20,15 +20,30 @@
 ;; Jellyfin API client (used by jellyfin-emms-mpv).
 ;; ~/.authinfo:
 ;;   machine blackpearl.tilapia-koi.ts.net login USERNAME password PASSWORD
+;; Local clones are named without ".el": Elpaca strips that suffix from a
+;; local :repo, so a clone named foo.el would be looked for as foo.
 (use-package jellyfin
   ;; :ensure (:host github :repo "emacs-os/jellyfin.el")
-  :ensure (:repo "~/repos/jellyfin.el")
+  :ensure (:repo "~/repos/jellyfin")
+  :defer t)
+
+;; mpv inside an Emacs buffer (canvas images, Emacs 32).  Builds its C
+;; module from native/ on first use and whenever the source changes.
+;; In the video buffer mpv's own keys apply: SPC pause, LEFT/RIGHT 5 s,
+;; UP/DOWN 1 min, j subtitles, # audio track, q quit.
+(use-package mpv-canvas
+  ;; :ensure (:host github :repo "emacs-os/mpv-canvas"
+  ;;          :files ("*.el" "native/*.c" "native/Makefile"))
+  :ensure (:repo "~/repos/mpv-canvas"
+           :files ("*.el" "native/*.c" "native/Makefile"))
   :defer t)
 
 ;; M-x jellyfin-*: browse and play my Jellyfin library through EMMS and mpv.
+;; Movies and shows play inside Emacs where canvas images exist (Emacs 32),
+;; in an mpv window otherwise (`jellyfin-video-player', default auto).
 (use-package jellyfin-emms-mpv
   ;; :ensure (:host github :repo "emacs-os/jellyfin-emms-mpv.el")
-  :ensure (:repo "~/repos/jellyfin-emms-mpv.el")
+  :ensure (:repo "~/repos/jellyfin-emms-mpv")
   :defer t
   :config
   (setq jellyfin-server-url "https://blackpearl.tilapia-koi.ts.net"

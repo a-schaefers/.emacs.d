@@ -22,6 +22,10 @@ Layout:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
   `env-manager.el`, `better-shell-lite.el`.
 
+The startup buffer, the emacs-os commander (a comint REPL to the Workbench
+orchestrator), is its own package in `~/repos/emacs-os-commander`, loaded
+from `init-ai.el` like emacs-os-mcp.
+
 `boot` loads the modules in manifest order. A module that fails is logged and
 skipped, so the rest still boots. `boot-log` holds (MODULE SECONDS ERROR) for
 each module: check it over MCP (`eval boot-log`) instead of guessing from
