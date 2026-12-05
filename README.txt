@@ -23,8 +23,25 @@ STRUCTURE
 ---------
 
   early-init.el       disables package.el for Elpaca
-  init.el             the whole config, one file, ;;;; section headings
+  init.el             the boot macro and the module manifest
+  modules/            the config, one file per concern, use-package only
   lib/                small local libraries, loaded with :load-path "lib"
+
+  modules (loaded in this order by boot):
+
+    defaults            better-defaults, built-ins, global keys, server
+    elpaca              package manager; :ensure works from here on
+    look                font, theme, frame (themeit)
+    env                 env vars, PATH (env-manager)
+    completion          vertico, orderless
+    review              magit, project.el, shells
+    lisp                slime, paredit, crux
+    comms               wanderlust, rcirc
+    media               emms, jellyfin, elcava, embr
+    ai                  emacs-os-mcp
+
+  a module that fails is logged in boot-log and skipped; the rest still
+  boots.  M-x boot-reload reloads one module in the running Emacs.
 
   lib:
 

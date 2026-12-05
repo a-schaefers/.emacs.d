@@ -12,10 +12,27 @@ MCP (emacs-os-mcp). The header of `init.el` states the philosophy; read it.
 Layout:
 
 - `early-init.el` -- turns off package.el for Elpaca; must stay separate.
-- `init.el` -- the whole configuration, one file, `;;;;` section headings.
-- `lib/` -- small local libraries loaded with `:load-path "lib"`:
+- `init.el` -- the philosophy, the `boot` macro and the module manifest.
+- `modules/` -- the configuration, one file per concern
+  (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
+  `init-completion.el`, `init-review.el`, `init-lisp.el`, `init-comms.el`,
+  `init-media.el`, `init-ai.el`); `use-package` forms only.
+- `lib/` -- small local libraries (code, not configuration) loaded with
+  `:load-path "lib"`:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
   `env-manager.el`, `better-shell-lite.el`.
+
+`boot` loads the modules in manifest order. A module that fails is logged and
+skipped, so the rest still boots. `boot-log` holds (MODULE SECONDS ERROR) for
+each module: check it over MCP (`eval boot-log`) instead of guessing from
+*Messages*. `M-x boot-reload` reloads one module in the running Emacs.
+
+Modules: `init-NAME.el` provides `init-NAME`, with the standard header
+(lexical-binding, `no-byte-compile`), Commentary, Code, `provide` and footer.
+A change goes in the module for that concern; a new concern gets a new module
+and a line in the manifest. Order matters: `defaults` loads before `elpaca`
+(so later modules can override better-defaults), and only modules after
+`elpaca` may use `:ensure`.
 
 ## Working here (MANDATORY)
 
@@ -23,7 +40,7 @@ Layout:
   gives a direct instruction ("add it", "drop X"), do exactly that.
 - Never commit or push unless asked.
 - The repository is public. No secrets in tracked files: passwords and tokens
-  live in `~/.authinfo` (read through auth-source), never in `init.el`.
+  live in `~/.authinfo` (read through auth-source), never in the config.
 - Drive the live Emacs through the emacs-os-mcp tools. Use `emacsclient` only
   when the owner explicitly allows it for a specific job.
 - Test in a throwaway `emacs -Q --batch`, never by evaluating in the live
@@ -37,8 +54,7 @@ appear as `mcp__emacs__*`). `emacs-os-mcp-mode` starts it on
 `elpaca-after-init`; it listens on `127.0.0.1:8731` with a bearer token in
 `~/.emacs.d/emacs-os-mcp-token` (a secret: never print or commit it). The
 package is loaded from `~/repos/emacs-os-mcp-slime` (branch `slime-tools`)
-while the SLIME tools are being tried; see the `emacs-os-mcp` block in
-`init.el`.
+while the SLIME tools are being tried; see `modules/init-ai.el`.
 
 If the tools are missing or refuse to connect, Emacs is probably not running
 or started after this session did. Ask the owner to start Emacs, then run
@@ -70,8 +86,9 @@ Habits:
   buffers, `kill-emacs`, reverting unsaved work) without asking.
 - Password prompts are the owner's. The tools never answer them; tell the
   owner and wait.
-- Config changes go into `init.el` on disk (after approval). Evaluating a
-  changed form in the live session, or reloading, only when the owner asks.
+- Config changes go into the module on disk (after approval). Evaluating a
+  changed form in the live session, or `boot-reload`, only when the owner
+  asks.
 - Working on emacs-os-mcp itself: follow that repository's `CLAUDE.md`.
   Never test the server against this live Emacs; use a disposable
   `emacs -Q` on a spare port.
@@ -92,8 +109,10 @@ Habits:
 ## Checks before handing back a change
 
 ```sh
-# init.el parses
-emacs -Q --batch --eval '(with-temp-buffer (insert-file-contents "init.el") (emacs-lisp-mode) (check-parens))'
+# init.el and every module parse
+for f in init.el modules/*.el; do
+  emacs -Q --batch --eval "(with-temp-buffer (insert-file-contents \"$f\") (emacs-lisp-mode) (check-parens))"
+done
 
 # a lib/ file byte-compiles cleanly (write the .elc somewhere temporary)
 emacs -Q --batch -L lib -f batch-byte-compile lib/FILE.el
@@ -117,7 +136,7 @@ Where this config differs from package conventions, it says so below.
 
 ### Naming
 
-- Own functions and variables in `init.el` use the `my/` prefix (the existing
+- Own functions and variables in modules use the `my/` prefix (the existing
   convention). Each `lib/` file keeps its own prefix (`themeit/`,
   `better-shell-`, ...); follow the file you are in.
 - Predicates: one-word names end in `p` (`framep`), multi-word in `-p`
@@ -136,7 +155,7 @@ Where this config differs from package conventions, it says so below.
 - `require` for hard dependencies; `(eval-when-compile (require 'bar))` for
   macro-only ones. Prefer autoloads and deferred loading.
 - `cl-lib`, never `cl`.
-- No `defadvice`. In `init.el`, use use-package's `:config`, `:init`, `:hook`
+- No `defadvice`. In modules, use use-package's `:config`, `:init`, `:hook`
   and `:bind` instead of `with-eval-after-load` or `eval-after-load`.
 - Never redefine or advise Emacs primitives.
 - A new library in `lib/` must not change behavior just by loading, unless it
@@ -148,13 +167,13 @@ Where this config differs from package conventions, it says so below.
 
 ### Key bindings
 
-- `init.el` is the user's configuration, so `C-c LETTER` and F5 to F9 are
+- The modules are the user's configuration, so `C-c LETTER` and F5 to F9 are
   fine there.
 - Libraries in `lib/` must not bind `C-c LETTER` or F5 to F9.
 - `C-c CTRL-CHAR`, `C-c DIGIT` and `C-c { } < > : ;` are for major modes;
   `C-c` plus other punctuation is for minor modes.
 - Never bind `C-h` after a prefix, or sequences ending in `ESC` or `C-g`
-  (crux's `C-g` remap in `init.el` is the owner's choice).
+  (crux's `C-g` remap in `init-lisp` is the owner's choice).
 
 ### Docstrings
 
