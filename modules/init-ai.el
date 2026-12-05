@@ -29,7 +29,8 @@
 ;;
 ;;   F12      show or hide it from anywhere (selects it if in another window)
 ;;   RET      send the line            M-p / M-n  history
-;;   C-c C-c  stop waiting             /help      its own commands
+;;   C-c C-c  interrupt it (Escape too, while it thinks)
+;;   /help    its own commands
 ;;   /start   launch the orchestrator in tmux; the header line ends with
 ;;            the parachute: tmux attach -t emacs-os-commander
 ;;
