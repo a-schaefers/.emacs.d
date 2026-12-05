@@ -1,7 +1,7 @@
                           .emacs.d
                           --------
 
-  emacs-init-time 0.234586 seconds
+  emacs-init-time 0.264076 seconds
 
   Emacs as a Lisp machine
 
@@ -43,7 +43,7 @@ STRUCTURE
     ai                  emacs-os-mcp
 
   a module that fails is logged in boot-log and skipped; the rest still
-  boots.  M-x boot-reload reloads one module in the running Emacs.
+  boots.  M-x load-file on a module reloads it in the running Emacs.
 
   lib:
 

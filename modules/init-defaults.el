@@ -27,6 +27,8 @@
     (find-file (expand-file-name "init.el" user-emacs-directory)))
   :init
   (setq use-short-answers t                ; y/n, never "yes"/"no"
+        ;; packages' native-compile warnings go to the log, not a window
+        native-comp-async-report-warnings-errors 'silent
         ;; minibuffer, as the Vertico README recommends
         enable-recursive-minibuffers t
         read-extended-command-predicate #'command-completion-default-include-p
@@ -34,9 +36,14 @@
   (add-hook 'minibuffer-setup-hook #'cursor-intangible-mode)
   (global-auto-revert-mode 1)              ; show files the AI edits on disk
   (recentf-mode 1)                         ; for my/recentf-vertico (init-completion)
-  ;; $EDITOR is emacsclient (see init-env), so serve it
+  ;; $EDITOR is emacsclient (see init-env), so serve it.  The first Emacs
+  ;; takes the usual socket; another gets its own, and points emacsclient in
+  ;; its own shells at it, so files open in the Emacs you are in.
   (require 'server)
-  (unless (server-running-p) (server-start))
+  (when (server-running-p)
+    (setq server-name (format "server-%d" (emacs-pid))))
+  (server-start)
+  (setenv "EMACS_SOCKET_NAME" (expand-file-name server-name server-socket-dir))
   :bind (("C-c i"     . my/edit-init-file)
          ("<f5>"      . compile)
          ;; windows: C-x 1/2/3/0 on one key

@@ -7,12 +7,12 @@ repository is public.
 
 A personal Emacs 31 configuration: Emacs as a Lisp machine. The AI writes the
 code, the owner reviews it in Magit, and the AI drives the running Emacs over
-MCP (emacs-os-mcp). The header of `init.el` states the philosophy; read it.
+MCP (emacs-os-mcp). `README.txt` states the philosophy; read it.
 
 Layout:
 
 - `early-init.el` -- turns off package.el for Elpaca; must stay separate.
-- `init.el` -- the philosophy, the `boot` macro and the module manifest.
+- `init.el` -- the `boot` macro and the module manifest (25 lines).
 - `modules/` -- the configuration, one file per concern
   (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
   `init-completion.el`, `init-review.el`, `init-lisp.el`, `init-comms.el`,
@@ -25,7 +25,7 @@ Layout:
 `boot` loads the modules in manifest order. A module that fails is logged and
 skipped, so the rest still boots. `boot-log` holds (MODULE SECONDS ERROR) for
 each module: check it over MCP (`eval boot-log`) instead of guessing from
-*Messages*. `M-x boot-reload` reloads one module in the running Emacs.
+*Messages*. To reload one module in the running Emacs, `load` its file.
 
 Modules: `init-NAME.el` provides `init-NAME`, with the standard header
 (lexical-binding, `no-byte-compile`), Commentary, Code, `provide` and footer.
@@ -87,7 +87,7 @@ Habits:
 - Password prompts are the owner's. The tools never answer them; tell the
   owner and wait.
 - Config changes go into the module on disk (after approval). Evaluating a
-  changed form in the live session, or `boot-reload`, only when the owner
+  changed form in the live session, or reloading a module, only when the owner
   asks.
 - Working on emacs-os-mcp itself: follow that repository's `CLAUDE.md`.
   Never test the server against this live Emacs; use a disposable
