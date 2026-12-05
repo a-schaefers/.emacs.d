@@ -1,4 +1,4 @@
-;;; better-shell-lite.el --- Better shell management (minimal, local only)
+;;; better-shell-lite.el --- Better shell management (minimal, local only)  -*- lexical-binding: t; -*-
 ;; Copyright (C) 2016 Russell Black
 ;; Copyright (C) 2026 Adam Schaefers
 

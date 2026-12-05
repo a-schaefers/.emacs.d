@@ -4,6 +4,7 @@
 !README*
 !early-init.el
 !init.el
-!lisp/
 !lib
-!banner.txt
+
+# Private: AI guidance for this config, never published
+/CLAUDE.md

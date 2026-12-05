@@ -9,4 +9,7 @@
 
 (setq package-enable-at-startup nil)
 
+(unless emacs-build-time
+  (setq emacs-build-time (current-time)))
+
 ;;; early-init.el ends here
