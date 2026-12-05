@@ -46,57 +46,23 @@ and a line in the manifest. Order matters: `defaults` loads before `elpaca`
 - Never commit or push unless asked.
 - The repository is public. No secrets in tracked files: passwords and tokens
   live in `~/.authinfo` (read through auth-source), never in the config.
-- Drive the live Emacs through the emacs-os-mcp tools. Use `emacsclient` only
-  when the owner explicitly allows it for a specific job.
 - Test in a throwaway `emacs -Q --batch`, never by evaluating in the live
   session unless asked. Do not start a second Emacs server on the real
   socket; use a test `server-name`.
 
 ## Using the live Emacs (emacs-os-mcp)
 
-The owner's running Emacs is an MCP server, named `emacs` in Claude Code (tools
-appear as `mcp__emacs__*`). `emacs-os-mcp-mode` starts it on
-`elpaca-after-init`; it listens on `127.0.0.1:8731` with a bearer token in
-`~/.emacs.d/emacs-os-mcp-token` (a secret: never print or commit it). The
-package is loaded from `~/repos/emacs-os-mcp-slime` (branch `slime-tools`)
-while the SLIME tools are being tried; see `modules/init-ai.el`.
+How to drive the owner's live Emacs over emacs-os-mcp (the server, the
+tools, the habits, env-manager) is in the owner's global
+`~/.claude/CLAUDE.md`, since every project uses it. For this config:
 
-If the tools are missing or refuse to connect, Emacs is probably not running
-or started after this session did. Ask the owner to start Emacs, then run
-`/mcp` to reconnect. The tool list is read once at connect, so after changing
-the server's code Emacs must restart and the client reconnect.
-
-Tools:
-
-- Look: `state` (frames, windows, buffers, the minibuffer, recent events;
-  start here), `screenshot`, `buffer_list`, `buffer_read`.
-- Act like a person: `run_command` (`M-x`, with answers for its prompts),
-  `send_keys`, `type_text`, `minibuffer` (answer, pick or cancel a prompt),
-  `wait` (until Emacs settles or something happens).
-- Edit: `file_open`, `buffer_edit`, `buffer_insert`, `buffer_save`,
-  `buffer_kill`.
-- Ask Emacs: `eval`, `describe`, `apropos`, `find_source`, `info`.
-- Common Lisp through SLIME: `lisp_status` (start here), `lisp_eval`,
-  `lisp_compile`, `lisp_debugger`, `lisp_xref`, `lisp_describe`,
-  `lisp_macroexpand`. They need `M-x slime` running; if it is not, say so
-  rather than starting it. Ask before loading a project's systems.
-
-Habits:
-
-- Call `state` before acting and read what each result reports back (every
-  result carries the events since the last call).
-- Prefer acting through commands and keys, so hooks, undo and prompts behave
-  as they do for the owner. Use `eval` to inspect, or when no command fits.
-- This is the owner's live session: nothing destructive (killing modified
-  buffers, `kill-emacs`, reverting unsaved work) without asking.
-- Password prompts are the owner's. The tools never answer them; tell the
-  owner and wait.
+- emacs-os-mcp is loaded from `~/repos/emacs-os-mcp` in
+  `modules/init-ai.el`.
 - Config changes go into the module on disk (after approval). Evaluating a
-  changed form in the live session, or reloading a module, only when the owner
-  asks.
-- Working on emacs-os-mcp itself: follow that repository's `CLAUDE.md`.
-  Never test the server against this live Emacs; use a disposable
-  `emacs -Q` on a spare port.
+  changed form in the live session, or reloading a module, only when the
+  owner asks. The environment (env-manager, `modules/init-env.el`) is the
+  exception: change it and apply it live without asking, as the global file
+  says.
 
 ## Direction
 
