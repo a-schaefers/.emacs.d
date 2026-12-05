@@ -14,7 +14,10 @@
   :config
   (require 'emms-setup)
   (emms-all)
-  (setq emms-player-list '(emms-player-mpv)
+  ;; A visible playlist buffer name (EMMS's default starts with a space,
+  ;; which hides it from C-x b).
+  (setq emms-playlist-buffer-name "*EMMS Playlist*"
+        emms-player-list '(emms-player-mpv)
         emms-player-mpv-parameters '("--no-video")))
 
 ;; Jellyfin API client (used by jellyfin-emms-mpv).
