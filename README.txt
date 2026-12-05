@@ -1,6 +1,8 @@
                           .emacs.d
                           --------
 
+  emacs-init-time 0.234586 seconds
+
   Emacs as a Lisp machine
 
   the AI writes the code, I review it in Magit
