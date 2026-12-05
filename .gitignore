@@ -1,10 +1,8 @@
 /*
 !.gitignore
+!CLAUDE.md
 !LICENSE
 !README*
 !early-init.el
 !init.el
 !lib
-
-# Private: AI guidance for this config, never published
-/CLAUDE.md
