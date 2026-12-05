@@ -136,7 +136,7 @@
         themeit/theme-builtin t
         themeit/theme 'modus-vivendi
         themeit/alpha-background nil
-        themeit/startup-screen nil
+        themeit/startup-screen t
         themeit/kill-scratch t
         themeit/line-numbers nil
         themeit/hl-line t

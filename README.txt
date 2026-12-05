@@ -1,0 +1,190 @@
+                          .emacs.d
+                          --------
+
+  Emacs as a Lisp machine
+
+  the AI writes the code, I review it in Magit
+
+  the AI drives this Emacs over MCP (emacs-os-mcp), so it sees what I see
+
+  when the AI needs to see more, we build an MCP tool, not install a package
+
+  no LSP, no tree-sitter, no linters -- for Lisp the REPL is the IDE
+
+  prefers builtins (project.el, transient, modus, rcirc); a package has to
+  earn its place, or be ten years of muscle memory (crux, paredit)
+
+  everything is use-package wrapped and deferred
+
+  Emacs is where I live: mail, IRC, music, video and the web
+
+
+STRUCTURE
+---------
+
+  early-init.el       disables package.el for Elpaca
+  init.el             the whole config, one file, ;;;; section headings
+  lib/                small local libraries, loaded with :load-path "lib"
+
+  lib:
+
+    better-defaults     technomancy's better-defaults, vendored
+    themeit             font, theme, frame and UI settings
+    env-manager         env vars and PATH
+    better-shell-lite   a shell in the current directory
+
+
+SLIME
+-----
+
+  M-x slime starts sbcl.  Quit with ,quit in the REPL.
+
+  Evaluate (in a .lisp buffer):
+    C-x C-e       eval the sexp before point
+    C-c C-p       ...and pretty-print it
+    C-M-x         eval the top-level form
+    C-c C-r       eval the region
+    C-c :         eval an expression you type
+    C-c C-b       interrupt
+
+  Compile:
+    C-c C-c       compile the top-level form
+    C-c C-k       compile and load the file
+    C-c M-k       compile the file only
+    C-c C-l       load a file
+    M-n / M-p     next / previous compiler note
+    C-c M-c       clear the notes
+
+  Find your way around:
+    M-.           jump to definition
+    M-,           jump back
+    M-_           find uses (M-? is paredit's convolute in lisp buffers)
+    C-c C-w c     who calls this
+    C-c C-w w     what this calls
+    C-c C-w r     who references this variable
+    C-c C-w s     who sets it
+    C-c <         list callers
+    C-c >         list callees
+
+  Documentation and completion:
+    C-c C-d d     describe symbol
+    C-c C-d C-d   describe symbol (alternate)
+    C-c C-d f     describe function
+    C-c C-d a     apropos
+    C-c C-d p     apropos in a package
+    C-c C-d h     HyperSpec page for the symbol
+    C-c C-d ~     HyperSpec: format directives
+    C-M-i         complete the symbol
+    C-c C-s       fill in a form's arguments
+
+  Macros, inspecting, tracing:
+    C-c C-m       macroexpand once
+    C-c M-m       macroexpand all the way
+    C-c M-e       macrostep: expand step by step in place (q quits)
+    C-c I         inspect a value
+    C-c C-t       toggle tracing a function
+    C-c M-d       disassemble a function
+    C-c C-u       undefine a function
+
+  REPL (C-c C-z jumps there):
+    RET           send the input
+    C-RET         close open parens and send
+    M-p / M-n     previous / next input
+    M-r           search input history
+    C-c C-c       interrupt
+    C-c M-o       clear the REPL
+    ,             shortcuts: ,quit ,restart-inferior-lisp ,change-package ...
+
+  Debugger (SLDB, opens on an error):
+    0 1 2 ...     pick a restart
+    a / q         abort / quit to top level
+    n / p         down / up a frame
+    t             show a frame's locals
+    v             the frame's source
+    e / i         eval / inspect in the frame
+    r / R         restart / return from a frame
+    C             inspect the condition
+    s / x / o     step into / over / out
+    c             continue
+
+  Inspector:
+    RET           open the thing at point
+    l             back
+    e             eval with * bound to the object
+    . / d         source / describe
+    q             quit
+
+  Threads and connections:
+    C-c C-x t     list threads
+    C-c C-x c     list connections
+
+
+PAREDIT
+-------
+
+  Structural editing for Emacs Lisp and Common Lisp.  Parens always
+  stay balanced.
+
+  Paredit enabled for:
+
+    emacs-lisp  ielm  M-:  lisp
+
+  Moving:
+    C-M-f       forward a sexp
+    C-M-b       backward a sexp
+    C-M-u       up a level, backward
+    C-M-d       down a level, forward
+    C-M-n       up a level, forward
+    C-M-p       down a level, backward
+    C-M-a       beginning of defun
+    C-M-e       end of defun
+    C-M-SPC     mark the sexp
+
+  Changing structure:
+    C-right     slurp: pull the next sexp in
+    C-left      barf: push the last sexp out
+    C-M-left    slurp from the left
+    C-M-right   barf to the left
+    M-(         wrap in parens
+    M-"         wrap in a string
+    M-s         splice: drop the enclosing parens
+    M-up        splice, killing what's before point
+    M-down      splice, killing what's after point
+    M-r         raise: replace the parent with this sexp
+    M-S         split the sexp
+    M-J         join sexps
+    M-?         convolute
+
+  Killing and formatting:
+    C-k         kill to the end, balanced
+    C-M-k       kill the sexp
+    M-;         comment dwim
+    M-q         reindent the defun
+
+
+KEYBINDS
+--------
+
+  C-c i           edit init.el
+  F5              compile
+  C-<return>      shell in current dir (better-shell-lite)
+  C-c p           project prefix (project.el, same as C-x p)
+
+  Window management:
+    C-1             delete-other-windows
+    C-2             split-window-below
+    C-3             split-window-right
+    C-0             delete-window
+    C-<tab>         other-window / switch-buffer (crux)
+    S-<right>       enlarge-window-horizontally
+    S-<left>        shrink-window-horizontally
+    S-<down>        shrink-window-vertically
+    S-<up>          enlarge-window-vertically
+
+  Editing (crux):
+    C-g             keyboard-quit-dwim
+    C-a             move-beginning-of-line-dwim
+    C-o             smart-open-line
+    C-c d           duplicate line or region
+    C-c D           duplicate and comment
+    C-c k / C-c C-k kill whole line
