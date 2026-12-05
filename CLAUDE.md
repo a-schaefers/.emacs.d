@@ -12,7 +12,7 @@ MCP (emacs-os-mcp). `README.txt` states the philosophy; read it.
 Layout:
 
 - `early-init.el` -- turns off package.el for Elpaca; must stay separate.
-- `init.el` -- the `boot` macro and the module manifest (25 lines).
+- `init.el` -- the `boot` macro, `boot-reload` and the module manifest.
 - `modules/` -- the configuration, one file per concern
   (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
   `init-completion.el`, `init-review.el`, `init-lisp.el`, `init-comms.el`,
@@ -25,7 +25,8 @@ Layout:
 `boot` loads the modules in manifest order. A module that fails is logged and
 skipped, so the rest still boots. `boot-log` holds (MODULE SECONDS ERROR) for
 each module: check it over MCP (`eval boot-log`) instead of guessing from
-*Messages*. To reload one module in the running Emacs, `load` its file.
+*Messages*. To reload one module in the running Emacs, `M-x boot-reload`; its
+docstring says exactly what a reload does and does not do.
 
 Modules: `init-NAME.el` provides `init-NAME`, with the standard header
 (lexical-binding, `no-byte-compile`), Commentary, Code, `provide` and footer.
