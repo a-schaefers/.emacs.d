@@ -27,6 +27,7 @@
 ;; (the package's own repo; its CLAUDE.md tells the orchestrator how to
 ;; answer).  Built for Workbench: https://github.com/a-schaefers/workbench
 ;;
+;;   F12      show or hide it from anywhere (selects it if in another window)
 ;;   RET      send the line            M-p / M-n  history
 ;;   C-c C-c  stop waiting             /help      its own commands
 ;;   /start   launch the orchestrator in tmux; the header line ends with
@@ -40,6 +41,7 @@
   :ensure (:repo "~/repos/emacs-os-commander")
   :commands (emacs-os-commander emacs-os-commander-buffer
              emacs-os-commander-start-orchestrator)
+  :bind ("<f12>" . emacs-os-commander-toggle)
   :init
   (setq initial-buffer-choice #'emacs-os-commander-buffer))
 
