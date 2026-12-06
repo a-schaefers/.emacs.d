@@ -25,6 +25,11 @@
     "Open init.el, the module manifest."
     (interactive)
     (find-file (expand-file-name "init.el" user-emacs-directory)))
+  (defun my/delete-trailing-whitespace-on-save ()
+    "Delete trailing whitespace whenever this buffer is saved.
+For `prog-mode-hook'; with `delete-trailing-lines' it also drops blank
+lines at the end of the file."
+    (add-hook 'before-save-hook #'delete-trailing-whitespace nil t))
   :init
   (setq use-short-answers t                ; y/n, never "yes"/"no"
         ;; packages' native-compile warnings go to the log, not a window
@@ -32,7 +37,15 @@
         ;; minibuffer, as the Vertico README recommends
         enable-recursive-minibuffers t
         read-extended-command-predicate #'command-completion-default-include-p
-        minibuffer-prompt-properties '(read-only t cursor-intangible t face minibuffer-prompt))
+        minibuffer-prompt-properties '(read-only t cursor-intangible t face minibuffer-prompt)
+        ;; a file keeps the ending it has: better-defaults would add a
+        ;; final newline, and some modes copy the mode- variable
+        require-final-newline nil
+        mode-require-final-newline nil)
+  ;; code is saved without trailing whitespace (not text: Markdown's
+  ;; two-space line breaks), and a file starting with #! turns executable
+  (add-hook 'prog-mode-hook #'my/delete-trailing-whitespace-on-save)
+  (add-hook 'after-save-hook #'executable-make-buffer-file-executable-if-script-p)
   (add-hook 'minibuffer-setup-hook #'cursor-intangible-mode)
   (global-auto-revert-mode 1)              ; show files the AI edits on disk
   (recentf-mode 1)                         ; for my/recentf-vertico (init-completion)
