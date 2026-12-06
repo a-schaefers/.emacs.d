@@ -25,6 +25,17 @@
     "Open init.el, the module manifest."
     (interactive)
     (find-file (expand-file-name "init.el" user-emacs-directory)))
+  (defvar org-return-follows-link)
+  (defun my/readme ()
+    "Show README.org, the manual of this configuration, read-only.
+In it, RET follows a link, and \\[my/readme] puts back the buffer it
+was called from."
+    (interactive)
+    (let ((file (expand-file-name "README.org" user-emacs-directory)))
+      (if (and buffer-file-name (file-equal-p buffer-file-name file))
+          (quit-window)
+        (find-file-read-only file)
+        (setq-local org-return-follows-link t))))
   :init
   (setq use-short-answers t                ; y/n, never "yes"/"no"
         ;; packages' native-compile warnings go to the log, not a window
@@ -66,7 +77,8 @@
       (setq server-name (format "server-%d" (emacs-pid))))
     (server-start))
   (setenv "EMACS_SOCKET_NAME" (expand-file-name server-name server-socket-dir))
-  :bind (("C-c i"     . my/edit-init-file)
+  :bind (("<f1>"      . my/readme)        ; help stays on C-h
+         ("C-c i"     . my/edit-init-file)
          ;; windows: C-x 1/2/3/0 on one key
          ("C-1"       . delete-other-windows)
          ("C-2"       . split-window-below)

@@ -471,5 +471,12 @@ Wide enough for marginalia's notes beside each candidate."
   :hook ((org-mode . org-modern-mode)
          (org-agenda-finalize . org-modern-agenda)))
 
+;; README.org's table of contents (the heading tagged :TOC_4_gh:): saving
+;; the file writes it again, and its links, GitHub's #anchors, are
+;; followed here too.
+(use-package toc-org
+  :ensure t
+  :hook (org-mode . toc-org-mode))
+
 (provide 'init-look)
 ;;; init-look.el ends here

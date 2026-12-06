@@ -28,8 +28,8 @@
 ;; for Workbench: https://github.com/a-schaefers/workbench
 ;;
 ;;   F12      show or hide it from anywhere (selects it if in another window)
-;;   F1       drop it down from the top of the frame, Quake-style, and back
-;;            up (help stays on C-h)
+;;   C-`      drop it down from the top of the frame, Quake-style, and back
+;;            up
 ;;   RET      send the line            M-p / M-n  history
 ;;   C-c C-c  interrupt it (Escape too, while it thinks)
 ;;   C-c C-a  answer its question or permission prompt (/answer)
@@ -56,7 +56,7 @@
              emacs-os-commander-start-orchestrator
              emacs-os-commander-drop-down)
   :bind (("<f12>" . emacs-os-commander-toggle)
-         ("<f1>" . emacs-os-commander-drop-down))
+         ("C-`" . emacs-os-commander-drop-down))
   :init
   ;; The startup buffer only where Workbench is installed; elsewhere the
   ;; usual startup screen.
