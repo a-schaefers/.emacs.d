@@ -117,6 +117,14 @@ NAVIGATING CODE
     directory, never in the project.  Tags know names, not types: five
     methods called spin, and M-. asks which.
 
+  Compile or run:
+    F5              compile: edit the command on the fly (make, cargo run,
+                    gcc -o foo foo.c && ./foo, ./bench.sh); it's remembered
+    g               in *compilation*, run it again
+    C-u F5          interactive, for a script that reads input
+    RET / click     on a file:line:col, jump to the code (in shells too)
+    M-g n / M-g p   next / previous error, from any buffer
+
   Review:
     M-x magit       Magit status (also C-x g): stage, commit, diff, log,
                     blame

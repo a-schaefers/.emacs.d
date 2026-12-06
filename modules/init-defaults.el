@@ -61,6 +61,12 @@ lines at the end of the file."
   ;; two-space line breaks), and a file starting with #! turns executable
   (add-hook 'prog-mode-hook #'my/delete-trailing-whitespace-on-save)
   (add-hook 'after-save-hook #'executable-make-buffer-file-executable-if-script-p)
+  ;; in F5's output and in shells, file:line:col is a link into the code
+  ;; (RET or a click; M-g n / M-g p from anywhere).  Emacs 32 reads the
+  ;; links before color codes could be removed, so compilers get TERM=dumb
+  ;; and print none; shells remove theirs first, so they keep color.
+  (setq compilation-environment '("TERM=dumb"))
+  (add-hook 'shell-mode-hook #'compilation-shell-minor-mode)
   (add-hook 'minibuffer-setup-hook #'cursor-intangible-mode)
   (global-auto-revert-mode 1)              ; show files the AI edits on disk
   (recentf-mode 1)                         ; for my/recentf-vertico (init-completion)
