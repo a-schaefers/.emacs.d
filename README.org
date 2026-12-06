@@ -9,8 +9,8 @@ dape debugger, music, a movie and a web browser, all inside Emacs.
 
 *Emacs as a Lisp machine.*
 
-#+ATTR_HTML: :align right :width 300
-[[file:images/eaalm.png]]
+#+ATTR_HTML: :align right :width 320
+[[file:images/promo/eaalm-2.jpg]]
 
 #+BEGIN_QUOTE
 There were once machines that ran Lisp all the way down: you could open
@@ -295,6 +295,9 @@ The chapters, in the order to read them:
 - [[#thank-you][Thank you]]
 
 * Quick start
+#+ATTR_HTML: :align left :width 320
+[[file:images/promo/eaalm-1.jpg]]
+
 ** Install
 You need Emacs 31 or newer (it is developed on Emacs's master branch), git
 and a C compiler. Everything else is optional: language servers, linters,
@@ -738,6 +741,9 @@ see [[#troubleshoot][Troubleshoot]]. The rest of this manual, starting with the
 channel on Libera (~M-x irc~) and on the help-gnu-emacs mailing list.
 
 * Documentation
+#+ATTR_HTML: :align right :width 320
+[[file:images/promo/eaalm-4.jpg]]
+
 ** Core pillars
 Four pillars: AI first with hand coding too, one Emacs shared with the AI,
 the same keys everywhere, and built to last. If something here breaks one
@@ -2256,6 +2262,9 @@ To tell whether a bug is this configuration's or a package's:
    if not, it is ours: see [[#reporting-issues][Reporting issues]].
 
 * Modules
+#+ATTR_HTML: :align left :width 320
+[[file:images/promo/eaalm-3.jpg]]
+
 ** Description
 This is an overview of the modules, in the order =init.el= loads them, and
 of the libraries in =lib/=. For writing modules see the [[#modules-tutorial][Modules tutorial]].
@@ -3314,6 +3323,9 @@ Indentation is tested the way it was proven: a demo file in the language's
 hard cases, typed key by key in Emacs, until the copy matches the original.
 
 * Vim users
+#+ATTR_HTML: :align right :width 320
+[[file:images/promo/eaalm-1.jpg]]
+
 This configuration speaks Emacs keys by default, and Vim keys when you ask:
 =modules/init-evil.el= is an optional module, off unless you turn it on.
 The rest of this manual uses the Emacs keys; with Evil on, the function keys,
@@ -3382,6 +3394,9 @@ engineered). Both are excellent, and every module here is plain
 =use-package=, easy to borrow from either side.
 
 * Thank you
+#+ATTR_HTML: :align left :width 320
+[[file:images/promo/eaalm-4.jpg]]
+
 To [[https://www.spacemacs.org][Spacemacs]], first and especially: for years of inspiration and support,
 for showing that an Emacs configuration can be mnemonic, discoverable and
 consistent, and for documentation so complete and so friendly that this
