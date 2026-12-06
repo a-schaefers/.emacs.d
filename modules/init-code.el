@@ -54,6 +54,47 @@ The buffer is called *TITLE* and is read-only."
         (goto-char (point-min)))
       (special-mode)
       (display-buffer (current-buffer))))
+  ;; Tree-sitter loses an unfinished block in an error node, so typing
+  ;; its body indents at column 0 (C, C++, Rust, Go, Lua); once } or
+  ;; end closes it the parse is sound again, and the block is indented
+  ;; anew.
+  (defun my/top-level-node-at-point ()
+    "Return the top-level syntax node around point, or nil."
+    (let ((node (treesit-node-at (point))))
+      (while (and node (treesit-node-parent (treesit-node-parent node)))
+        (setq node (treesit-node-parent node)))
+      node))
+  (defun my/block-closed-position ()
+    "Return a position inside the block just closed, or nil.
+That is after typing a } or an end, or a newline after a Lua until
+line, whose condition completes the repeat."
+    (cond ((eq last-command-event ?})
+           ;; inside the }: just after it is past the block
+           (1- (point)))
+          ((and (eq last-command-event ?d)
+                (equal (treesit-node-type (treesit-node-at (1- (point))))
+                       "end"))
+           (1- (point)))
+          ((and (memq last-command-event '(?\n ?\r))
+                (save-excursion
+                  (forward-line -1)
+                  (back-to-indentation)
+                  (looking-at-p "until\\_>")))
+           (save-excursion (forward-line -1) (back-to-indentation) (point)))))
+  (defun my/indent-defun-on-close ()
+    "Indent the whole definition around a block just closed.
+Outside a definition, indent the top-level statement around it (a Lua
+script's for loop).  For `post-self-insert-hook'."
+    (when-let* ((position (my/block-closed-position))
+                ;; syntax-ppss moves point to the position it is given
+                ((not (nth 8 (save-excursion (syntax-ppss position)))))
+                (node (save-excursion (goto-char position)
+                                      (or (treesit-defun-at-point)
+                                          (my/top-level-node-at-point)))))
+      (indent-region (treesit-node-start node) (treesit-node-end node))))
+  (defun my/indent-defuns-on-close ()
+    "Make } or end indent anew the definition it closes, in this buffer."
+    (add-hook 'post-self-insert-hook #'my/indent-defun-on-close 90 t))
   :hook (prog-mode . my/delete-trailing-whitespace-on-save))
 
 (use-package executable
@@ -228,8 +269,10 @@ only when Emacs knows the grammar's source; new buffers then use it."
 ;; to Emacs Lisp.  Here: man pages for C and C++, pydoc for Python, go doc
 ;; for Go, the reference manual for Lua and the local rustdoc for Rust.
 
-;; C and C++: Linux kernel style, tabs 8 wide; C-c C-d d is the C
-;; library's man page, section 3 (pacman -S man-pages).
+;; C: Linux kernel style, tabs 8 wide.  C++: 4 spaces a level, access
+;; labels (public:) at the class's column.  In both, } re-indents the
+;; function it closes, and C-c C-d d is the C library's man page,
+;; section 3 (pacman -S man-pages).
 (use-package c-ts-mode
   :ensure nil
   :defer t
@@ -237,7 +280,46 @@ only when Emacs knows the grammar's source; new buffers then use it."
   (defun my/c-ts-style ()
     "Indent this buffer with tabs, 8 columns wide, as Linux does."
     (setq-local indent-tabs-mode t
-                tab-width 8))
+                tab-width 8)
+    (my/indent-defuns-on-close))
+  (defun my/c++-shift-continuation-p (node parent _bol)
+    "Return t if NODE, starting a line, continues a chain of <<.
+PARENT is its parent; an indent matcher."
+    (and (equal (treesit-node-type node) "<<")
+         (equal (treesit-node-type parent) "binary_expression")))
+  (defun my/c++-shift-chain-start (_node parent _bol)
+    "Return where the first << in PARENT's chain of << starts.
+An indent anchor: a continued << lines up under it, as clang-format
+does."
+    (let ((expr parent))
+      (while (when-let* ((left (treesit-node-child-by-field-name expr "left"))
+                         ((equal (treesit-node-type left) "binary_expression"))
+                         ((equal (treesit-node-type
+                                  (treesit-node-child-by-field-name
+                                   left "operator"))
+                                 "<<")))
+               (setq expr left)))
+      (treesit-node-start (treesit-node-child-by-field-name expr "operator"))))
+  (defun my/c++-ts-style ()
+    "Indent this buffer with spaces, 4 columns a level.
+A line that continues a chain of << lines up under its first <<, and
+every member of a class is one level in, not only the first after an
+access label."
+    (setq-local indent-tabs-mode nil
+                c-ts-mode-indent-offset 4
+                treesit-simple-indent-rules
+                (cons (cons 'cpp
+                            (append
+                             '((my/c++-shift-continuation-p
+                                my/c++-shift-chain-start 0)
+                               ((and (parent-is "field_declaration_list")
+                                     (not (node-is "access_specifier"))
+                                     (not (node-is "}")))
+                                parent-bol c-ts-mode-indent-offset))
+                             (alist-get 'cpp treesit-simple-indent-rules)))
+                      (assq-delete-all 'cpp (copy-sequence
+                                             treesit-simple-indent-rules))))
+    (my/indent-defuns-on-close))
   (defun my/man-at-point ()
     "Show the man page, section 3, for the name at point.
 A C++ qualified name means its last part: std::strlen is strlen(3),
@@ -254,10 +336,11 @@ wherever point is on it."
         (user-error "No name at point"))
       (man (format "3 %s" name))))
   :custom
-  ;; one style for C and C++: c++-ts-mode reads these too
+  ;; c++-ts-mode reads these too; my/c++-ts-style narrows the offset
   (c-ts-mode-indent-style 'linux)
   (c-ts-mode-indent-offset 8)
-  :hook ((c-ts-mode c++-ts-mode) . my/c-ts-style)
+  :hook ((c-ts-mode . my/c-ts-style)
+         (c++-ts-mode . my/c++-ts-style))
   :bind (:map c-ts-mode-map
          ("C-c C-d d"   . my/man-at-point)
          ("C-c C-d C-d" . my/man-at-point)
@@ -272,6 +355,10 @@ wherever point is on it."
 (use-package python
   :ensure nil
   :defer t
+  :custom
+  ;; PEP 8: 4 spaces, always; never guessed from the file at hand
+  (python-indent-offset 4)
+  (python-indent-guess-indent-offset nil)
   :preface
   (defun my/pydoc-at-point ()
     "Show pydoc's documentation for the dotted name at point."
@@ -390,6 +477,38 @@ project's docs instead of the standard library's."
            (page (or (and (not project) (my/rustdoc-page path))
                      (my/rustdoc-find path project))))
       (browse-url (concat "file://" page))))
+  (defun my/rust-aligned-list-p (node parent _bol)
+    "Return t if NODE continues a list whose first element follows its opener.
+PARENT is an array, a tuple, or arguments or parameters in parentheses,
+and its first element is on the line of its [ or (.  For
+`treesit-simple-indent-rules'."
+    (and (member (treesit-node-type parent)
+                 '("array_expression" "tuple_expression"
+                   "arguments" "parameters"))
+         (not (member (treesit-node-type node) '(")" "]")))
+         (when-let* ((first (treesit-node-child parent 0 t)))
+           (and (not (treesit-node-eq first node))
+                (= (line-number-at-pos (treesit-node-start parent))
+                   (line-number-at-pos (treesit-node-start first)))))))
+  (defun my/rust-first-element (_node parent _bol)
+    "Return where PARENT's first element starts.
+For `treesit-simple-indent-rules'."
+    (treesit-node-start (treesit-node-child parent 0 t)))
+  (defun my/rust-ts-style ()
+    "Indent this buffer with spaces, 4 columns a level.
+A list continued after its first element lines up under that element."
+    (setq-local indent-tabs-mode nil
+                treesit-simple-indent-rules
+                (cons (cons 'rust (cons '(my/rust-aligned-list-p
+                                          my/rust-first-element 0)
+                                        (alist-get 'rust
+                                                   treesit-simple-indent-rules)))
+                      (assq-delete-all 'rust (copy-sequence
+                                              treesit-simple-indent-rules))))
+    (my/indent-defuns-on-close))
+  :custom
+  (rust-ts-mode-indent-offset 4)
+  :hook (rust-ts-mode . my/rust-ts-style)
   :bind (:map rust-ts-mode-map
          ("C-c C-d d"   . my/rustdoc-at-point)
          ("C-c C-d C-d" . my/rustdoc-at-point)))
@@ -407,6 +526,8 @@ project's docs instead of the standard library's."
     (let ((name (or (my/dotted-name-at-point)
                     (user-error "No name at point"))))
       (my/show-doc-command (format "go doc %s" name) "go" "doc" name)))
+  ;; gofmt's own style is go-ts-mode's default: tabs, 8 wide
+  :hook (go-ts-mode . my/indent-defuns-on-close)
   :config
   ;; In :config, not :bind: C-c C-d must stop being a command before it
   ;; can be a prefix.
@@ -436,6 +557,51 @@ project's docs instead of the standard library's."
                           (or (my/lua-version)
                               (user-error "No lua on PATH"))
                           name))))
+  (defun my/lua-ts-style ()
+    "Indent functions and tables passed as arguments from their line.
+lua-ts-mode lines a function's body up under the function keyword, as
+in html(function() ... end), and the fields of a table that is not the
+last argument under its brace, as in setmetatable({ ... }, Class); here
+both are one level in from the line the call starts on."
+    (setq-local treesit-simple-indent-rules
+                (cons (append
+                       '(lua
+                         ((n-p-gp "field" "table_constructor" "arguments")
+                          standalone-parent lua-ts-indent-offset)
+                         ((n-p-gp "}" "table_constructor" "arguments")
+                          standalone-parent 0)
+                         ((or (n-p-gp "block" "function_definition" "arguments")
+                              (n-p-gp "block" "function_definition"
+                                      "parenthesized_expression"))
+                          standalone-parent lua-ts-indent-offset)
+                         ((or (n-p-gp "end" "function_definition" "arguments")
+                              (n-p-gp "end" "function_definition"
+                                      "parenthesized_expression"))
+                          standalone-parent 0))
+                       (alist-get 'lua treesit-simple-indent-rules))
+                      (assq-delete-all 'lua (copy-sequence
+                                             treesit-simple-indent-rules))))
+    (add-hook 'electric-indent-functions #'my/lua-long-bracket-no-indent nil t)
+    (my/indent-defuns-on-close))
+  (defun my/lua-open-long-bracket-p ()
+    "Return t if point is after a long bracket, [[ or [==[, not yet closed."
+    (save-excursion
+      (let ((limit (point)) open)
+        (goto-char (point-min))
+        (while (and (not open) (re-search-forward "\\[\\(=*\\)\\[" limit t))
+          (unless (search-forward (concat "]" (match-string 1) "]") limit t)
+            (setq open t)))
+        open)))
+  (defun my/lua-long-bracket-no-indent (_char)
+    "Keep the lines of a long comment or string as typed.
+Until its ]] is typed, tree-sitter reads --[[ as a line comment and
+the lines after it as broken code, which it indents at column 0.  For
+`electric-indent-functions'."
+    (and (my/lua-open-long-bracket-p) 'no-indent))
+  :custom
+  ;; 2 spaces a level, as the Lua manual and most Lua code do
+  (lua-ts-indent-offset 2)
+  :hook (lua-ts-mode . my/lua-ts-style)
   :bind (:map lua-ts-mode-map
          ("C-c C-d d"   . my/lua-doc-at-point)
          ("C-c C-d C-d" . my/lua-doc-at-point)))

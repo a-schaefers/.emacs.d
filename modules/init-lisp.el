@@ -66,6 +66,30 @@
 (use-package slime
   :ensure t
   :defer t
+  :preface
+  ;; Emacs's own cl-indent lines every loop clause up under the first;
+  ;; SLIME's indents the ones that continue another (for ... thereis,
+  ;; when ... collect), as Common Lisp code is written.
+  (defun my/slime-cl-indent ()
+    "Indent Common Lisp as SLIME does, with or without a running Lisp."
+    (unless (boundp 'lisp-loop-indent-subclauses)
+      (load (expand-file-name "contrib/slime-cl-indent"
+                              (file-name-directory (locate-library "slime")))
+            nil t))
+    (add-hook 'post-command-hook #'my/lisp-indent-finished-line nil t))
+  ;; A loop clause's indentation hangs on its own keyword, which is not
+  ;; typed yet when RET indents the new line; paredit's RET never goes
+  ;; back to the line it finished, as electric-indent would.
+  (defun my/lisp-indent-finished-line ()
+    "Indent the line RET just finished again, then the new one.
+For `post-command-hook'."
+    (when (memq this-command '(paredit-RET newline))
+      (save-excursion
+        (forward-line -1)
+        (unless (nth 8 (syntax-ppss (line-beginning-position)))
+          (lisp-indent-line)))
+      (lisp-indent-line)))
+  :hook (lisp-mode . my/slime-cl-indent)
   :init (setq inferior-lisp-program "sbcl"))
 
 ;; C-c C-d d (or C-c C-d C-d): the documentation for the symbol at point,
