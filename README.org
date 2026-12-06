@@ -9,22 +9,46 @@ dape debugger, music, a movie and a web browser, all inside Emacs.
 
 *Emacs as a Lisp machine.*
 
-This configuration is AI first: an AI can write the code, you review
-it in Magit, and the AI drives this same Emacs over MCP while you watch.
-Everything you need to write code by hand is here too: language servers,
-completion as you type, diagnostics, a debugger, compile on a key, and the
-same code keys in every language, with or without a server. Plain Emacs
-keys, plain =use-package= everywhere, everything deferred, one module per
-concern.
+#+ATTR_HTML: :align right :width 300
+[[file:images/eaalm.png]]
+
+#+BEGIN_QUOTE
+There were once machines that ran Lisp all the way down: you could open
+any part of them, change it, and keep working. They are gone, but Emacs
+never forgot them. Now an AI sits at the keyboard, writes the Lisp and
+drives the machine, while you sit beside it, read every change, and keep
+the last word. This is that machine.
+#+END_QUOTE
+
+A GNU Emacs 31 configuration for people who want Emacs to be the whole
+computer: code, terminals, a debugger, music, movies and the web, in one
+Lisp image you can read and change while it runs. An AI drives it over
+[[https://github.com/a-schaefers/emacs-os-mcp][emacs-os-mcp]]; your own hands drive it just as well.
+
+What it holds to:
+
+- *Lisp all the way down.* One module per concern, one =use-package= form
+  per package, plain Elisp you can read in an afternoon. ~C-h f~ anything,
+  jump to its source, change it live.
+- *The AI drives, you review.* An agent writes the code and works this
+  same Emacs while you watch; every change lands in Magit for you to read.
+- *Built-ins first.* Eglot, tree-sitter, project.el and which-key come
+  with Emacs. A third-party package has to earn its place.
+- *Layers, never requirements.* Language servers, linters, debug adapters
+  and Evil sit on top. Every key still works without them.
+- *Quick to start.* Everything is deferred: 0.28 seconds to a ready Emacs
+  on the owner's machine (=M-x emacs-init-time=), once the first start has
+  installed the packages.
+- *You have the last word.* =~/.personal.el= decides what loads, and your
+  =lisp.d/= loads after everything else. Turn off a module or a package
+  without forking.
+- *Public config, private life.* Passwords live in =~/.authinfo=, names and
+  servers in =~/.personal.el=; nothing personal is in the repository.
 
 #+CAPTION: How the human, Emacs, the commander, emacs-os-mcp and the models fit together.
 [[file:images/flow-chart.svg]]
 
-This file is the whole manual, one document from the first start to writing
-your own modules. In Emacs, ~F1~ opens it read-only (~F1~ again puts back what
-you were looking at): ~TAB~ on a heading opens it, ~S-TAB~ cycles the whole
-file, and ~RET~ on a link follows it. On GitHub, the table of contents below
-links to every section.
+This file is the whole manual; in Emacs, ~F1~ opens it.
 
 The chapters, in the order to read them:
 

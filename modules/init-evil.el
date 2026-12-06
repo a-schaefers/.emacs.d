@@ -39,6 +39,11 @@
 ;; their own (the embr browser, the Jellyfin galleries, mpv) start in
 ;; Emacs keys; C-z switches.  paredit stays on in Lisp buffers and works
 ;; in insert state.
+;;
+;; Your own leader keys go in lisp.d/, for example:
+;;
+;;   (evil-define-key 'normal 'global
+;;     (kbd "<leader> o a") #'org-agenda)
 
 ;;; Code:
 
