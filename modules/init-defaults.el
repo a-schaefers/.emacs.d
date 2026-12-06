@@ -25,13 +25,6 @@
     "Open init.el, the module manifest."
     (interactive)
     (find-file (expand-file-name "init.el" user-emacs-directory)))
-  (defun my/etags-regen-tags-file (root)
-    "Return the tags file for the project at ROOT, in the temp directory.
-This keeps TAGS files out of the projects and their git status.  A
-reboot clears them; the next \\[xref-find-definitions] makes them again."
-    (let ((root (file-name-as-directory (expand-file-name root))))
-      (expand-file-name (format "emacs-tags-%s" (md5 root))
-                        temporary-file-directory)))
   (defun my/delete-trailing-whitespace-on-save ()
     "Delete trailing whitespace whenever this buffer is saved.
 For `prog-mode-hook'; with `delete-trailing-lines' it also drops blank
@@ -63,9 +56,7 @@ lines at the end of the file."
         ;; ! in Dired opens the file in its desktop application
         dired-guess-shell-alist-user '(("" "xdg-open &"))
         ;; M-? and C-x p g search with ripgrep, much faster than grep
-        xref-search-program 'ripgrep
-        ;; tags files go to the temp directory, not into the projects
-        etags-regen-tags-file #'my/etags-regen-tags-file)
+        xref-search-program 'ripgrep)
   ;; code is saved without trailing whitespace (not text: Markdown's
   ;; two-space line breaks), and a file starting with #! turns executable
   (add-hook 'prog-mode-hook #'my/delete-trailing-whitespace-on-save)
@@ -76,9 +67,6 @@ lines at the end of the file."
   (delete-selection-mode 1)                ; typing replaces the selection
   (global-goto-address-mode 1)             ; URLs are clickable everywhere
   (electric-pair-mode 1)                   ; close brackets (paredit's own in Lisp)
-  ;; M-. M-, M-? in any language without a language server: the first
-  ;; M-. in a project tags its files with etags, and saves keep it current
-  (etags-regen-mode 1)
   ;; $EDITOR is emacsclient (see init-env), so serve it.  The first Emacs
   ;; takes the usual socket; another gets its own, and points emacsclient in
   ;; its own shells at it, so files open in the Emacs you are in.
@@ -99,6 +87,39 @@ lines at the end of the file."
          ("S-<left>"  . shrink-window-horizontally)
          ("S-<down>"  . shrink-window-vertically)
          ("S-<up>"    . enlarge-window-vertically)))
+
+;; M-. M-, M-? in any language without a language server: the first M-.
+;; in a project tags its files, and saves keep the tags current.  The tags
+;; files go to the temp directory, not into the projects.  Universal Ctags,
+;; when installed, does the tagging: it knows more languages than etags.
+(use-package etags-regen
+  :ensure nil
+  :demand t
+  :preface
+  (defun my/etags-regen-tags-file (root)
+    "Return the tags file for the project at ROOT, in the temp directory.
+This keeps TAGS files out of the projects and their git status.  A
+reboot clears them; the next \\[xref-find-definitions] makes them again."
+    (let ((root (file-name-as-directory (expand-file-name root))))
+      (expand-file-name (format "emacs-tags-%s" (md5 root))
+                        temporary-file-directory)))
+  (defun my/universal-ctags-p ()
+    "Return t if the ctags on PATH is Universal Ctags."
+    (and (executable-find "ctags")
+         (string-match-p "Universal Ctags"
+                         (shell-command-to-string "ctags --version"))
+         t))
+  :custom
+  (etags-regen-tags-file #'my/etags-regen-tags-file)
+  :config
+  (when (my/universal-ctags-p)
+    (setq etags-regen-program "ctags -e")
+    ;; the default list is etags's languages; these are ctags's too
+    (setq etags-regen-file-extensions
+          (append etags-regen-file-extensions
+                  '("js" "jsx" "mjs" "ts" "sh" "bash" "zsh"
+                    "kt" "kts" "ex" "exs" "jl" "ml" "mli" "clj" "cljs"))))
+  (etags-regen-mode 1))
 
 (provide 'init-defaults)
 ;;; init-defaults.el ends here
