@@ -56,11 +56,15 @@
   (electric-pair-mode 1)                   ; close brackets (paredit's own in Lisp)
   ;; $EDITOR is emacsclient (see init-env), so serve it.  The first Emacs
   ;; takes the usual socket; another gets its own, and points emacsclient in
-  ;; its own shells at it, so files open in the Emacs you are in.
+  ;; its own shells at it, so files open in the Emacs you are in.  An
+  ;; Emacs already serving keeps its socket when this module is loaded
+  ;; again: the server answering is then its own, and a new name would
+  ;; cut off every shell and tool that holds the old one.
   (require 'server)
-  (when (server-running-p)
-    (setq server-name (format "server-%d" (emacs-pid))))
-  (server-start)
+  (unless (process-live-p server-process)
+    (when (server-running-p)
+      (setq server-name (format "server-%d" (emacs-pid))))
+    (server-start))
   (setenv "EMACS_SOCKET_NAME" (expand-file-name server-name server-socket-dir))
   :bind (("C-c i"     . my/edit-init-file)
          ;; windows: C-x 1/2/3/0 on one key
