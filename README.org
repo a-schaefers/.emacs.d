@@ -42,7 +42,9 @@ What it uses instead, and why it's enough:
 - *Completion & Linting:* LSP completion was always hit or miss, sometimes
   distracting, and often turned off anyway. hippie-expand is fine, and minuet
   adds an AI on demand: DeepSeek (through DeepInfra), or MiMo running locally
-  for offline use.
+  for offline use. Otherwise we are running frontier models via Claude Code
+  CLI or OpenCode CLI with our custom harness extension, [[https://github.com/a-schaefers/workbench][Workbench]], to do
+  all the heavy lifting.
 
 It still writes code well. It indents the popular languages the way Claude
 writes them by default, to stay seamless with the most common generated code
