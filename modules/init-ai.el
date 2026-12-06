@@ -2,8 +2,9 @@
 
 ;;; Commentary:
 ;;
-;; The MCP server that lets Claude Code and OpenCode drive this Emacs.  Future
-;; MCP tool configuration goes here too.
+;; The AI in this Emacs: the MCP server that lets Claude Code and
+;; OpenCode drive it (future MCP tool configuration goes here too), the
+;; emacs-os commander, and minuet's code completion at point.
 
 ;;; Code:
 
@@ -74,6 +75,120 @@ With a prefix argument it types a real backtick instead."
   (emacs-os-commander-drop-down-on-reply t)
   :init
   (setq initial-buffer-choice #'emacs-os-commander-buffer))
+
+;; Minuet: AI code completion at point, on demand.  The one IDE-ish
+;; package here, on purpose: for writing real code in a pinch (in front
+;; of a coworker, say), it is one key and loads only when pressed, with
+;; no language server and nothing running in the background.
+;;
+;;   M-/        complete at point with the current backend
+;;   C-u M-/    switch backend: DeepInfra (remote) -> Ollama (local) ->
+;;              hippie-expand (offline); remembered between sessions
+;;   While a suggestion shows:
+;;   TAB        accept it              M-a  accept a line
+;;   M-w        accept a word          M-e  dismiss
+;;   M-n / M-p  next / previous suggestion
+;;
+;; Key: "machine api.deepinfra.com login apikey password ..." in
+;; ~/.authinfo.  Ollama needs `ollama serve' with mimo-v2.6:9b-q8_0.
+(use-package minuet
+  :ensure t
+  ;; :bind autoloads `my/minuet-complete' from minuet, so the first M-/
+  ;; loads minuet and the :config below defines it.
+  :bind (("M-/" . my/minuet-complete)
+         :map minuet-active-mode-map
+         ("TAB" . minuet-accept-suggestion)
+         ("M-a" . minuet-accept-suggestion-line)
+         ("M-w" . minuet-accept-suggestion-word)
+         ("M-e" . minuet-dismiss-suggestion)
+         ("M-n" . minuet-next-suggestion)
+         ("M-p" . minuet-previous-suggestion))
+  :config
+  (setq minuet-provider 'openai-compatible
+        minuet-n-completions 1
+        minuet-context-window 8192)
+
+  (defvar my/minuet-backends '(deepinfra ollama hippie)
+    "Completion backends, in the order `my/minuet-complete' cycles them.")
+
+  (defvar my/minuet-backend-file (locate-user-emacs-file "minuet-backend")
+    "File that remembers the completion backend between sessions.")
+
+  (defvar my/minuet-backend
+    (let ((saved (ignore-errors
+                   (with-temp-buffer
+                     (insert-file-contents my/minuet-backend-file)
+                     (intern (string-trim (buffer-string)))))))
+      (if (memq saved my/minuet-backends) saved 'deepinfra))
+    "The completion backend in use, one of `my/minuet-backends'.")
+
+  (defun my/minuet-backend-name (backend)
+    "Return a readable name for BACKEND."
+    (pcase backend
+      ('deepinfra "DeepSeek V4.1 Flash (remote)")
+      ('ollama "MiMo V2.6 9B Q8 (local)")
+      ('hippie "Hippie Expand (native)")))
+
+  (defun my/minuet-deepinfra-key ()
+    "Return the DeepInfra API key from auth-source (~/.authinfo)."
+    (auth-source-pick-first-password :host "api.deepinfra.com"))
+
+  (defun my/minuet-use (name end-point api-key model timeout optional)
+    "Point minuet's OpenAI-compatible provider at NAME.
+END-POINT is its chat completions URL, API-KEY a function returning the
+key, MODEL the model, TIMEOUT seconds per request and OPTIONAL the
+extra request parameters."
+    (setq minuet-request-timeout timeout)
+    (setf (plist-get minuet-openai-compatible-options :name) name
+          (plist-get minuet-openai-compatible-options :end-point) end-point
+          (plist-get minuet-openai-compatible-options :api-key) api-key
+          (plist-get minuet-openai-compatible-options :model) model
+          (plist-get minuet-openai-compatible-options :optional) optional))
+
+  (defun my/minuet-configure-backend ()
+    "Point minuet at `my/minuet-backend'; hippie-expand needs nothing."
+    (pcase my/minuet-backend
+      ;; Fast and cheap: no reasoning, short and nearly deterministic.
+      ('deepinfra
+       (my/minuet-use "DeepInfra"
+                      "https://api.deepinfra.com/v1/openai/chat/completions"
+                      #'my/minuet-deepinfra-key
+                      "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+                      15
+                      '(:reasoning_effort "none" :max_tokens 256
+                        :temperature 0.1)))
+      ;; Local, so slower to answer; Ollama ignores the key.
+      ('ollama
+       (my/minuet-use "Ollama"
+                      "http://localhost:11434/v1/chat/completions"
+                      (lambda () "ollama")
+                      "mimo-v2.6:9b-q8_0"
+                      60
+                      '(:max_tokens 128 :temperature 0.1)))))
+
+  (defun my/minuet-next-backend ()
+    "Switch to the next backend in `my/minuet-backends' and remember it."
+    (setq my/minuet-backend
+          (or (cadr (memq my/minuet-backend my/minuet-backends))
+              (car my/minuet-backends)))
+    (my/minuet-configure-backend)
+    (with-temp-file my/minuet-backend-file
+      (insert (symbol-name my/minuet-backend)))
+    (message "Completion: %s" (my/minuet-backend-name my/minuet-backend)))
+
+  (defun my/minuet-complete (arg)
+    "Complete at point with the current backend.
+With prefix argument ARG, switch to the next backend instead."
+    (interactive "P")
+    (cond (arg (my/minuet-next-backend))
+          ((eq my/minuet-backend 'hippie)
+           ;; Pose as `hippie-expand', so pressing M-/ again cycles its
+           ;; expansions like a plain M-/ would.
+           (setq this-command 'hippie-expand)
+           (hippie-expand nil))
+          (t (minuet-show-suggestion))))
+
+  (my/minuet-configure-backend))
 
 (provide 'init-ai)
 ;;; init-ai.el ends here
