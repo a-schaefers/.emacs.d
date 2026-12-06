@@ -282,6 +282,7 @@ Computed once per file name, not at each redisplay."
 (use-package nerd-icons-completion
   :ensure t
   :after marginalia
+  :demand t                         ; :hook alone would defer it forever
   ;; marginalia-mode is already on when this loads: turn icons on here,
   ;; and let the hook follow marginalia-mode from then on.
   :hook (marginalia-mode . nerd-icons-completion-marginalia-setup)
@@ -291,27 +292,34 @@ Computed once per file name, not at each redisplay."
 ;; A command palette: prompts open in a floating box at the frame's
 ;; center.  Searches that preview in the buffer (C-s, ripgrep) keep the
 ;; minibuffer at the bottom, so the box never hides what they show.
-(use-package vertico-posframe
-  :ensure t
-  :after vertico
-  :preface
-  (defun my/vertico-posframe-size (_buffer)
-    "Return the palette's size: most of the frame, at most 120 columns.
-Wide enough for marginalia's notes beside each candidate."
-    (let ((width (min 120 (round (* 0.8 (frame-width))))))
-      (list :width width :min-width width :min-height (1+ vertico-count))))
-  :custom
-  (vertico-posframe-size-function #'my/vertico-posframe-size)
-  (vertico-posframe-border-width 1)
-  (vertico-posframe-parameters '((left-fringe . 12) (right-fringe . 12)))
-  (vertico-multiform-commands '((consult-line (:not posframe))
-                                (consult-line-multi (:not posframe))
-                                (consult-ripgrep (:not posframe))
-                                (consult-grep (:not posframe))
-                                (consult-imenu (:not posframe))
-                                (t posframe)))
+;;
+;; Declared once vertico has loaded: init-completion declares vertico,
+;; and Elpaca refuses a package during init that something else has
+;; already queued as a dependency.
+(use-package vertico
+  :ensure nil
+  :defer t
   :config
-  (vertico-multiform-mode 1))
+  (use-package vertico-posframe
+    :ensure t
+    :preface
+    (defun my/vertico-posframe-size (_buffer)
+      "Return the palette's size: most of the frame, at most 120 columns.
+Wide enough for marginalia's notes beside each candidate."
+      (let ((width (min 120 (round (* 0.8 (frame-width))))))
+        (list :width width :min-width width :min-height (1+ vertico-count))))
+    :custom
+    (vertico-posframe-size-function #'my/vertico-posframe-size)
+    (vertico-posframe-border-width 1)
+    (vertico-posframe-parameters '((left-fringe . 12) (right-fringe . 12)))
+    (vertico-multiform-commands '((consult-line (:not posframe))
+                                  (consult-line-multi (:not posframe))
+                                  (consult-ripgrep (:not posframe))
+                                  (consult-grep (:not posframe))
+                                  (consult-imenu (:not posframe))
+                                  (t posframe)))
+    :config
+    (vertico-multiform-mode 1)))
 
 ;;;; Prose
 
