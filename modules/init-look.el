@@ -25,7 +25,7 @@
   (setq themeit/font "Aporetic Sans Mono"  ; falls back to Monospace
         themeit/font-size 120
         themeit/theme-builtin nil          ; the Ef themes below instead
-        themeit/alpha-background 95
+        themeit/alpha-background nil      ; opaque: video and recordings
         themeit/startup-screen nil      ; the emacs-os commander (init-ai) instead
         themeit/kill-scratch t
         themeit/line-numbers nil
