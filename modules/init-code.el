@@ -1,10 +1,11 @@
-;;; init-code.el --- code in any language: compile, tags, debuggers -*- lexical-binding: t; no-byte-compile: t; -*-
+;;; init-code.el --- code in any language: tree-sitter, compile, tags, debuggers -*- lexical-binding: t; no-byte-compile: t; -*-
 
 ;;; Commentary:
 ;;
-;; Working on code without a language server: F5 compiles or runs with
-;; links from the errors into the code, tags jump to definitions, GUD
-;; drives gdb, rust-gdb and pdb, and code is saved clean.  README.md's
+;; Working on code without a language server: tree-sitter highlights and
+;; indents, F5 compiles or runs with links from the errors into the code,
+;; tags jump to definitions, GUD drives gdb, rust-gdb and pdb, and code is
+;; saved clean.  README.md's
 ;; NAVIGATING CODE section is the user's guide.
 
 ;;; Code:
@@ -154,6 +155,90 @@ defaults to its debug binary (build it with cargo build first)."
       (gdb command-line)))
   :config
   (gud-tooltip-mode 1))
+
+;; Tree-sitter, built in since Emacs 31: highlighting and indentation for
+;; every language that has a tree-sitter mode (still no LSP).  The first
+;; file of a language fetches and compiles its grammar (git and a C
+;; compiler) at the commit Emacs pins, into ~/.emacs.d/tree-sitter, which
+;; git ignores: a new machine needs only this config.  A grammar that loads
+;; from anywhere else, say a distro package, is a version these modes were
+;; not written for, so Emacs's own is installed over it once.
+(use-package treesit
+  :ensure nil
+  :demand t
+  :preface
+  (defvar my/treesit-grammar-directory
+    (expand-file-name "tree-sitter" user-emacs-directory)
+    "Where Emacs installs and finds its own tree-sitter grammars.")
+  (defvar my/treesit-replaced-languages nil
+    "Languages whose grammar from elsewhere was replaced this session.")
+  (defun my/treesit-own-grammar-p (language)
+    "Return t if LANGUAGE's grammar is Emacs's own, not from elsewhere."
+    (let ((file (treesit-grammar-location language)))
+      (and file (file-in-directory-p file my/treesit-grammar-directory) t)))
+  (defun my/treesit-replace-foreign-grammars ()
+    "Install Emacs's own grammar over any loaded here from elsewhere.
+For `after-change-major-mode-hook'.  Once per language and session, and
+only when Emacs knows the grammar's source; new buffers then use it."
+    (when (treesit-available-p)
+      (dolist (language (delete-dups (mapcar #'treesit-parser-language
+                                             (treesit-parser-list))))
+        (unless (or (memq language my/treesit-replaced-languages)
+                    (not (assq language treesit-language-source-alist))
+                    (my/treesit-own-grammar-p language))
+          (push language my/treesit-replaced-languages)
+          (message "Installing Emacs's own %s grammar over %s..."
+                   language (treesit-grammar-location language))
+          (treesit-install-language-grammar language
+                                            my/treesit-grammar-directory)
+          (message "Installing Emacs's own %s grammar...done" language)))))
+  :custom
+  (treesit-auto-install-grammar 'always)
+  :hook (after-change-major-mode . my/treesit-replace-foreign-grammars)
+  :config
+  ;; Here, not in :custom: its setter, which treesit defines, is what
+  ;; points every mode at its tree-sitter version.
+  (customize-set-variable 'treesit-enabled-modes t))
+
+;; C and C++: Linux kernel style, tabs 8 wide, and the C library's man
+;; pages (pacman -S man-pages).
+;;
+;;   C-c C-d m     man page for the symbol at point (section 3)
+;;   C-c C-d C-m   the same, in a frame of its own
+(use-package c-ts-mode
+  :ensure nil
+  :defer t
+  :preface
+  (defun my/c-ts-style ()
+    "Indent this buffer with tabs, 8 columns wide, as Linux does."
+    (setq-local indent-tabs-mode t
+                tab-width 8))
+  (defun my/man-at-point (&optional new-frame)
+    "Show the man page, section 3, for the symbol at point.
+With NEW-FRAME, show it in a frame of its own."
+    (interactive)
+    (require 'man)
+    (defvar Man-notify-method)
+    (let ((symbol (thing-at-point 'symbol t))
+          (Man-notify-method (if new-frame 'newframe Man-notify-method)))
+      (unless symbol
+        (user-error "No symbol at point"))
+      (man (format "3 %s" symbol))))
+  (defun my/man-frame ()
+    "Show the man page, section 3, for the symbol at point in a new frame."
+    (interactive)
+    (my/man-at-point t))
+  :custom
+  ;; one style for C and C++: c++-ts-mode reads these too
+  (c-ts-mode-indent-style 'linux)
+  (c-ts-mode-indent-offset 8)
+  :hook ((c-ts-mode c++-ts-mode) . my/c-ts-style)
+  :bind (:map c-ts-mode-map
+         ("C-c C-d m"   . my/man-at-point)
+         ("C-c C-d C-m" . my/man-frame)
+         :map c++-ts-mode-map
+         ("C-c C-d m"   . my/man-at-point)
+         ("C-c C-d C-m" . my/man-frame)))
 
 (provide 'init-code)
 ;;; init-code.el ends here

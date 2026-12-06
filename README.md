@@ -16,9 +16,10 @@
 
   when the AI needs to see more, we build an MCP tool, not install a package
 
-  no LSP, no tree-sitter, no linters -- for Lisp the REPL is the IDE; for
-  everything else, the AI and minuet write, ctags navigates, Magit and
-  ediff review, and the compilers debug (see NAVIGATING CODE)
+  no LSP, no linters -- for Lisp the REPL is the IDE; for everything else,
+  the AI and minuet write, built-in tree-sitter highlights, ctags
+  navigates, Magit and ediff review, and the compilers debug (see
+  NAVIGATING CODE)
 
   prefers builtins (project.el, transient, modus, rcirc); a package has to
   earn its place, or be ten years of muscle memory (crux, paredit)
@@ -44,7 +45,8 @@ STRUCTURE
     env                 env vars, PATH (env-manager)
     completion          vertico, orderless, consult
     review              magit, ediff, project.el, shells
-    code                compile (F5), tags, debuggers, saving code
+    code                tree-sitter, compile (F5), tags, debuggers,
+                        saving code
     lisp                slime, paredit, crux
     comms               wanderlust, rcirc
     media               emms, jellyfin, elcava, embr
@@ -85,8 +87,10 @@ EMACS-OS COMMANDER
 NAVIGATING CODE
 ---------------
 
-  No tree-sitter and no LSP, in any language.  Instead:
+  No LSP, in any language.  Instead:
 
+    highlighting    tree-sitter, built into Emacs: every language with a
+                    tree-sitter mode uses it (Rust, Go, TypeScript, C, ...)
     writing         the emacs-os commander (the AI writes the code), and
                     minuet for completion at point, on demand
     navigating      ctags for definitions (M-. M-, M-?), consult and
@@ -98,6 +102,20 @@ NAVIGATING CODE
                     it takes stepping through
 
   Lisp has more: the REPL is the IDE (SLIME, below).
+
+  Tree-sitter grammars:
+    The first file of a language fetches and compiles its grammar, at
+    the version Emacs pins, into ~/.emacs.d/tree-sitter (a few seconds,
+    once; git ignores it).  A new machine needs only git and a C/C++
+    compiler.  Don't install grammars from the distro (Arch's
+    tree-sitter-* packages): they follow upstream, not what Emacs's modes
+    were written for.  If one is installed anyway, Emacs's own is put in
+    place over it the first time it's used.
+
+  C and C++ (Linux kernel style: tabs, 8 wide):
+    C-c C-d m       man page for the symbol at point (section 3; needs
+                    pacman -S man-pages)
+    C-c C-d C-m     the same, in a frame of its own
 
   Find a file:
     C-c p f         in the project (project.el, git's file list)

@@ -66,7 +66,10 @@ tools, the habits, env-manager) is in the owner's global
 
 ## Direction
 
-- No LSP, no tree-sitter, no linters, no IDE packages. Do not propose them.
+- No LSP, no linters, no IDE packages. Do not propose them.
+- Tree-sitter is on, built in (`init-code`): `treesit-enabled-modes` t and
+  grammars installed by Emacs itself, pinned, into
+  `~/.emacs.d/tree-sitter`. Never rely on distro grammars or treesit-auto.
 - When the AI needs more visibility into Emacs or a runtime, propose a tool in
   emacs-os-mcp (`~/repos/emacs-os-mcp`) instead of a package here.
 - Built-ins first. A third-party package must earn its place.
