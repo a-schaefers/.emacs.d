@@ -32,9 +32,11 @@ built for that, not for typing code by hand.
 - *No single provider.* Frontier models through Claude Code or OpenCode with
   [[https://github.com/a-schaefers/workbench][Workbench]] do the heavy lifting; minuet completes on demand through
   DeepSeek, or MiMo running locally when offline.
-- *Builtins first.* project.el, transient, tree-sitter, GUD, modus, rcirc.
-  A package has to earn its place, or be ten years of muscle memory (crux,
-  paredit).
+- *Builtins first.* project.el, transient, tree-sitter, GUD, eww, rcirc.
+  A package has to earn its place, be ten years of muscle memory (crux,
+  paredit), or make Emacs a pleasure to live in: the Aporetic font, the Ef
+  themes, a moody mode line and icons in dired. No dashboard: friends
+  don't let friends use dashboard.
 - *Built to last.* One module per concern, everything =use-package= and
   deferred. A module that fails is logged and skipped while the rest boots;
   =M-x boot-reload= reloads one in the running Emacs.
@@ -115,7 +117,7 @@ Modules, loaded in this order by =boot=:
 
 | defaults   | better-defaults, built-ins, global keys, server                         |
 | elpaca     | package manager; =:ensure= works from here on                           |
-| look       | font, theme, frame (themeit)                                            |
+| look       | Aporetic, ef-themes, moody, minions, nerd-icons, frame (themeit)        |
 | env        | env vars, PATH (env-manager)                                            |
 | completion | vertico, orderless, consult                                             |
 | review     | magit, ediff, project.el, shells                                        |
