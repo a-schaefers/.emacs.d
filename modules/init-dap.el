@@ -365,17 +365,41 @@ A jdtls already running needs a restart (\\[eglot-reconnect])."
 
 ;;;; The command line F7 offers
 
+  (defun my/dape-compiled-p (file)
+    "Return t if FILE is a program a compiler wrote: an ELF or a Mach-O."
+    (and (file-regular-p file)
+         (with-temp-buffer
+           (set-buffer-multibyte nil)
+           (insert-file-contents-literally file nil 0 4)
+           (member (buffer-string)
+                   '("\177ELF" "\317\372\355\376" "\312\376\272\276")))
+         t))
+  (defun my/dape-c-program (file)
+    "Return the file to build a C or C++ program as: FILE, or FILE.debug.
+FILE when nothing has that name, or a program a compiler wrote, which
+a build may replace.  Anything else called FILE (a launcher script, a
+directory) is the project's own, and the build must not overwrite it."
+    (let ((program file)
+          (n 0))
+      (while (and (file-exists-p program) (not (my/dape-compiled-p program)))
+        (setq n (1+ n)
+              program (format "%s.debug%s" file (if (= n 1) "" n))))
+      program))
   (defun my/dape-c-options ()
     "Return dape options to build and debug this C or C++ file's program.
 A Makefile in the project builds it with make; otherwise every source
-file of this one's language in its directory, compiled with -g -O0."
+file of this one's language in its directory, compiled with -g -O0
+into a file that is not the project's (`my/dape-c-program').  File
+names are quoted for the shell: a directory may have a space in it."
     (let* ((root (dape-command-cwd))
-           (name (file-name-base buffer-file-name))
-           (program (file-relative-name (expand-file-name name) root))
-           (dir (file-relative-name default-directory root))
            (makefile (seq-some (lambda (file)
                                  (file-exists-p (expand-file-name file root)))
-                               '("GNUmakefile" "makefile" "Makefile"))))
+                               '("GNUmakefile" "makefile" "Makefile")))
+           (name (expand-file-name (file-name-base buffer-file-name)))
+           (program (file-relative-name
+                     (if makefile name (my/dape-c-program name))
+                     root))
+           (dir (file-relative-name default-directory root)))
       (list :program (if (file-name-directory program)
                          program
                        (concat "./" program))
@@ -385,9 +409,12 @@ file of this one's language in its directory, compiled with -g -O0."
                                (if (derived-mode-p 'c++-mode 'c++-ts-mode)
                                    "c++"
                                  "cc")
-                               program
-                               (if (equal dir "./") "" dir)
-                               (file-name-extension buffer-file-name))))))
+                               (shell-quote-argument program)
+                               (if (equal dir "./")
+                                   ""
+                                 (shell-quote-argument dir))
+                               (shell-quote-argument
+                                (file-name-extension buffer-file-name)))))))
   (defun my/dape-cargo-root ()
     "Return the Cargo package's directory, for dape, or signal an error."
     (or (when-let* ((root (my/cargo-root))) (expand-file-name root))
@@ -482,15 +509,23 @@ For `dape-compile-hook'."
     (quit-windows-on buffer t))
   (defun my/dape-start (name)
     "Start dape with config NAME, its command line filled in to edit."
+    ;; A launch that never became a session (a build that failed) may
+    ;; have left its breakpoint on main.main; this launch decides anew.
+    (when (and my/dape-main-breakpoint
+               (not (bound-and-true-p dape-active-mode)))
+      (my/dape-main-breakpoint-remove t))
     (let ((root (dape-command-cwd))
           (dape-command (or (my/dape-remembered name)
                             (cons name (my/dape-options name)))))
       (when (and (eq name 'dlv) (my/dape-no-breakpoints-p))
         (my/dape-break-at-main))
+      ;; A prompt left with C-g, or answered with what dape refuses (no
+      ;; such adapter): no session comes to take the breakpoint away.
       (condition-case err
           (call-interactively #'dape)
-        (quit (my/dape-main-breakpoint-remove t)
-              (signal (car err) (cdr err))))
+        ((quit error)
+         (my/dape-main-breakpoint-remove t)
+         (signal (car err) (cdr err))))
       (when (car dape-history)
         (setf (alist-get root my/dape-commands nil nil #'equal)
               (car dape-history)))))
@@ -498,10 +533,22 @@ For `dape-compile-hook'."
 ;;;; Without an adapter: the plain debuggers
 
   (defun my/debug-comint (name command)
-    "Run COMMAND, a shell command line, in a comint buffer *NAME*."
-    (let ((args (split-string-shell-command command)))
+    "Run COMMAND, a shell command line, in a comint buffer *NAME*.
+From this buffer's directory.  A debugger still running in *NAME* would
+be shown in place of COMMAND, so it is ended first, after asking."
+    (let* ((args (split-string-shell-command command))
+           (directory default-directory)
+           (buffer (get-buffer-create (format "*%s*" name)))
+           (process (get-buffer-process buffer)))
+      (when (process-live-p process)
+        (unless (y-or-n-p (format "A %s session is running; end it? " name))
+          (user-error "Still debugging in %s" (buffer-name buffer)))
+        (delete-process process))
+      ;; The buffer may be left from another project.
+      (with-current-buffer buffer
+        (setq default-directory directory))
       (pop-to-buffer
-       (apply #'make-comint-in-buffer name nil (car args) nil (cdr args)))))
+       (apply #'make-comint-in-buffer name buffer (car args) nil (cdr args)))))
   (defun my/debug-file ()
     "Return this buffer's file, relative to its directory, for a command line."
     (shell-quote-argument (file-name-nondirectory buffer-file-name)))
