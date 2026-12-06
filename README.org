@@ -4,17 +4,37 @@
 
 *Emacs as a Lisp machine.*
 
-- The AI writes the code; I review it in Magit.
-- The AI drives this Emacs over MCP ([[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]]), so it sees what I see.
-- When the AI needs to see more, we build an MCP tool, not install a package.
-- No LSP, no linters. For Lisp the REPL is the IDE; for everything else the
-  AI and minuet write, built-in tree-sitter highlights and indents, ctags
-  navigates, Magit and ediff review, and the compilers debug (see
-  [[*Navigating code][Navigating code]]).
-- Builtins first (project.el, transient, modus, rcirc). A package has to
-  earn its place, or be ten years of muscle memory (crux, paredit).
-- Everything is =use-package= wrapped and deferred.
-- Emacs is where I live: mail, IRC, music, video and the web.
+Coding changed for good: agents write most of the code now. This config is
+built for that, not for typing code by hand.
+
+- *Review first.* The AI writes the code; I review it in Magit and ediff.
+  Everything here serves reading, judging and steering the work.
+- *One Emacs, shared with the AI.* The AI drives this Emacs over MCP
+  ([[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]]): it sees what I see, opens the files, runs the commands
+  and steps the debugger while I watch. When it needs to see more, we build
+  an MCP tool, not install a package.
+- *The same keys in every language.* =C-c C-d d= shows the docs, =F5=
+  compiles or runs, =M-.= jumps to the definition, and paredit's keys walk
+  the tree-sitter grammar, in C, Rust, Go, Python, Lua and Lisp alike.
+- *Indentation proven by typing.* Each language indents as its formatter or
+  community writes it (kernel C, rustfmt, gofmt, black, Prettier), and every
+  rule was tested key by key until the copy matched the original.
+- *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
+  live image no language server can give.
+- *Light and portable.* No language servers, no linters, nothing to install
+  per project. A new machine needs git and a C compiler; tree-sitter
+  grammars build themselves. *Dev dependencies are dead.*
+- *No single provider.* Frontier models through Claude Code or OpenCode with
+  [[https://github.com/a-schaefers/workbench][Workbench]] do the heavy lifting; minuet completes on demand through
+  DeepSeek, or MiMo running locally when offline.
+- *Builtins first.* project.el, transient, tree-sitter, GUD, modus, rcirc.
+  A package has to earn its place, or be ten years of muscle memory (crux,
+  paredit).
+- *Built to last.* One module per concern, everything =use-package= and
+  deferred. A module that fails is logged and skipped while the rest boots;
+  =M-x boot-reload= reloads one in the running Emacs.
+- *Emacs is where I live:* mail, IRC, music, video and the web, all within
+  the AI's reach.
 
 * Why no LSP
 
