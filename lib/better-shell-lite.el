@@ -18,7 +18,7 @@
 ;;
 ;; Stripped down to just `better-shell-for-current-dir', local shells only. Host / TRAMP awareness and other features are removed.
 
-;; Bring up a shell in the same directory as the current buffer, choosing an existing shell if possible. The shell chosen is guaranteed to be idle (not currently running a command). It first looks for an idle shell that is already in the buffer's directory. If none is found, it looks for another idle shell on the same host as the buffer. If one is found, that shell is selected and automatically placed into the buffer's directory with a cd command. Otherwise, a new shell is created on the same host and in the same directory as the buffer.
+;; Bring up a shell in the same directory as the current buffer, choosing an existing shell if possible. The shell chosen is guaranteed to be idle (not currently running a command), and one with a command typed at its prompt and not yet sent is never sent a cd over it. It first looks for an idle shell that is already in the buffer's directory. If none is found, it looks for another idle shell on the same host as the buffer. If one is found, that shell is selected and automatically placed into the buffer's directory with a cd command. Otherwise, a new shell is created on the same host and in the same directory as the buffer.
 
 ;;; Code:
 (require 'cl-lib)
@@ -69,20 +69,35 @@
   (interactive)
   (better-shell-for-dir default-directory))
 
+(defun better-shell-draft-p (buf)
+  "Return t if the shell in BUF has a command typed at its prompt, unsent."
+  (with-current-buffer buf
+    (let ((process (get-buffer-process buf)))
+      (and process
+           (string-match-p "[^ \t\n]"
+                           (buffer-substring-no-properties
+                            (process-mark process) (point-max)))
+           t))))
+
 (defun better-shell-for-dir (dir)
-  "Find or create a shell in DIR."
+  "Find or create a shell in DIR.
+An idle shell already in DIR is chosen first, then an idle shell
+elsewhere, which is sent a cd.  A shell with a command typed at its
+prompt and not sent is only chosen when it is already in DIR: the cd
+would have to take the place of what was typed."
   (let* ((idle-shells (better-shell-idle-shells))
          (idle-shell
           (or (cl-find dir idle-shells
                        :key #'better-shell-default-directory
                        :test #'string-equal)
-              (car idle-shells)
+              (cl-find-if-not #'better-shell-draft-p idle-shells)
               (shell (generate-new-buffer-name "*shell*")))))
     (unless (string-equal dir (better-shell-default-directory idle-shell))
       (with-current-buffer idle-shell
-        (comint-delete-input)
         (goto-char (point-max))
-        (insert (format "cd %S" (expand-file-name dir)))
+        ;; Quoted for the shell, not for Lisp: in double quotes the
+        ;; shell would still expand a $ or a backquote in the name.
+        (insert "cd " (shell-quote-argument (expand-file-name dir)))
         (comint-send-input)))
     (pop-to-buffer idle-shell)))
 
