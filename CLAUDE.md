@@ -16,7 +16,7 @@ Layout:
 - `modules/` -- the configuration, one file per concern
   (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
   `init-completion.el`, `init-review.el`, `init-code.el`, `init-web.el`,
-  `init-lisp.el`, `init-comms.el`, `init-media.el`, `init-ai.el`);
+  `init-langs.el`, `init-lisp.el`, `init-comms.el`, `init-media.el`, `init-ai.el`);
   `use-package` forms only.
 - `personal-example.el` -- template for `~/.personal.el` (below).
 - `lib/` -- small local libraries (code, not configuration) loaded with
@@ -112,6 +112,7 @@ for f in init.el \
          modules/init-review.el \
          modules/init-code.el \
          modules/init-web.el \
+         modules/init-langs.el \
          modules/init-lisp.el \
          modules/init-comms.el \
          modules/init-media.el \

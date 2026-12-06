@@ -113,6 +113,44 @@ parse yet."
                                                      treesit-simple-indent-rules)))
                       (assq-delete-all language (copy-sequence
                                                  treesit-simple-indent-rules)))))
+  (defun my/treesit-append-indent-rules (language rules)
+    "Put RULES after LANGUAGE's tree-sitter indent rules, in this buffer."
+    (setq-local treesit-simple-indent-rules
+                (cons (cons language
+                            (append (alist-get language
+                                               treesit-simple-indent-rules)
+                                    rules))
+                      (assq-delete-all language (copy-sequence
+                                                 treesit-simple-indent-rules)))))
+  (defun my/open-bracket-ends-line-p (_node _parent bol)
+    "Return t if BOL is inside a bracket that ends the line it opens.
+As in a hash or argument list laid out one entry a line.  A MATCHER for
+`treesit-simple-indent-rules'."
+    (save-excursion
+      (let ((open (nth 1 (syntax-ppss bol))))
+        (and open
+             (progn (goto-char (1+ open))
+                    (looking-at-p "[ \t]*\\(?:|[^|\n]*|[ \t]*\\)?$"))))))
+  (defun my/treesit-in-error-p (node parent _bol)
+    "Return t if NODE, or PARENT where there is none, is in a parse error.
+A MATCHER for `treesit-simple-indent-rules'."
+    (let ((start (or node parent)))
+      (and start
+           (treesit-parent-until
+            start (lambda (n) (equal (treesit-node-type n) "ERROR")) t)
+           t)))
+  ;; A block still being typed has no closing bracket yet, so the parse
+  ;; is an error: no rule finds the line, or one finds it in the wrong
+  ;; place (a mode's last catch-all puts it at column 0).
+  (defun my/treesit-brace-level-fallback (language offset)
+    "Indent by bracket depth what LANGUAGE's rules cannot, in this buffer.
+A line in a parse error, or that no rule finds.  OFFSET is a variable
+holding the columns of a level.  Rules prepended after this come first."
+    (let ((rule `(column-0
+                  ,(lambda (_node _parent bol)
+                     (my/brace-level-column bol (symbol-value offset))))))
+      (my/treesit-prepend-indent-rules language `((my/treesit-in-error-p ,@rule)))
+      (my/treesit-append-indent-rules language `((catch-all ,@rule)))))
   (defun my/indent-defuns-on-close ()
     "Make } or end indent anew the definition it closes, in this buffer."
     (add-hook 'post-self-insert-hook #'my/indent-defun-on-close 90 t))

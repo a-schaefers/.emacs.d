@@ -19,15 +19,6 @@
   :ensure nil
   :defer t
   :preface
-  (defun my/treesit-append-indent-rules (language rules)
-    "Put RULES after LANGUAGE's tree-sitter indent rules, in this buffer."
-    (setq-local treesit-simple-indent-rules
-                (cons (cons language
-                            (append (alist-get language
-                                               treesit-simple-indent-rules)
-                                    rules))
-                      (assq-delete-all language (copy-sequence
-                                                 treesit-simple-indent-rules)))))
   (defun my/js-brace-level-offset (_node _parent bol)
     "Return the column for the line at BOL: its bracket depth.
 An OFFSET for `treesit-simple-indent-rules'."
@@ -136,14 +127,6 @@ An OFFSET for `treesit-simple-indent-rules'."
     '("area" "base" "br" "col" "embed" "hr" "img" "input" "link" "meta"
       "source" "track" "wbr")
     "HTML elements that have no closing tag.")
-  (defun my/treesit-in-error-p (node parent _bol)
-    "Return t if NODE, or PARENT where there is none, is in a parse error.
-A MATCHER for `treesit-simple-indent-rules'."
-    (let ((start (or node parent)))
-      (and start
-           (treesit-parent-until
-            start (lambda (n) (equal (treesit-node-type n) "ERROR")) t)
-           t)))
   (defun my/html-line-opens-p ()
     "Return t if this line opens more tags than it closes."
     (let ((depth 0)

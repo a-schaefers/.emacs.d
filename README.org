@@ -17,9 +17,10 @@ built for that, not for typing code by hand.
   compiles or runs, =M-.= jumps to the definition, and paredit's keys walk
   the tree-sitter grammar, in C, Rust, Go, Python, Lua and Lisp alike.
 - *Indentation proven by typing.* Each language indents as its formatter or
-  community writes it (kernel C, rustfmt, gofmt, black, Prettier), which is
-  how Claude writes it too. Every rule was tested key by key until the copy
-  matched the original, and =F6= switches to Emacs's defaults and back.
+  community writes it (kernel C, rustfmt, gofmt, black, Prettier, dotnet
+  format, RuboCop, mix format, terraform fmt), which is how Claude writes
+  it too. Every rule was tested key by key until the copy matched the
+  original, and =F6= switches to Emacs's defaults and back.
 - *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
   live image no language server can give.
 - *Light and portable.* No language servers, no linters, nothing to install
@@ -103,6 +104,7 @@ Modules, loaded in this order by =boot=:
 | review     | magit, ediff, project.el, shells                                        |
 | code       | tree-sitter, indentation, compile (F5), tags, debuggers, saving code    |
 | web        | JSON, YAML, JavaScript, TypeScript, HTML, CSS: as Prettier indents them |
+| langs      | GDScript, C#, Java, Clojure, shell, Docker, Terraform, Ruby, Elixir     |
 | lisp       | slime, paredit, crux                                                    |
 | comms      | wanderlust, rcirc                                                       |
 | media      | emms, jellyfin, elcava, embr                                            |
@@ -201,6 +203,15 @@ language's formatter or community writes it).
 | Emacs Lisp              | Emacs's own                                                                                                                                                     |
 | JSON, JS, TS, HTML, CSS | 2 spaces, as Prettier                                                                                                                                           |
 | YAML                    | 2 spaces; RET goes a level in after a key that opens a block, DEL goes back a level                                                                             |
+| C#                      | 4 spaces, as dotnet format: =: base(...)=, => bodies, switch expressions, ternaries and LINQ clauses broken over lines                                          |
+| Java                    | 4 spaces, as IntelliJ: arguments and method chains continued 8 in, lambdas, 2-D arrays                                                                          |
+| Clojure                 | cljfmt's style, clojure-ts-mode's own                                                                                                                           |
+| Shell (bash and sh)     | 4 spaces: case patterns a level in, their bodies two, getopts =:)=, ={ }= groups; bash-ts-mode uses sh-mode's SMIE, extended                                    |
+| Dockerfile              | instructions at column 0, lines continued with =\= 4 in, a continued =&&= command's arguments 8                                                                 |
+| Terraform               | 2 spaces, as =terraform fmt=; its eglot (terraform-ls) and format on save are off                                                                               |
+| Ruby                    | 2 spaces, as RuboCop: blocks, =case=/=in=, =<<~= heredocs, arrays passed as arguments                                                                           |
+| Elixir                  | 2 spaces, as mix format: =with= and =for= clauses lined up, pipes, maps, =@type= fields                                                                         |
+| GDScript                | tabs, as the Godot editor: RET a level in after a colon, DEL a level out; a closing bracket back at its opener's line                                           |
 
 Typing =}= (=end= in Lua) re-indents the whole function it closes. =.cl=
 files open in lisp-mode.
