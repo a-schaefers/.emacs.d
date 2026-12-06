@@ -254,11 +254,11 @@ Nothing of the old theme is left to mix with the new one."
             tab-bar-new-button
             (concat "  " (nerd-icons-codicon "nf-cod-add" :height 0.9) "  "))))
   (defun my/tab-bar-format-add-tab ()
-    "Return the new tab button, on the buffer's background like a tab."
+    "Return the new tab button, on the bar, as tall as the tabs."
     (when tab-bar-new-button
       `((add-tab menu-item
                  ,(propertize (concat " " (my/tab-bar-strut) tab-bar-new-button)
-                              'face `(:background ,(face-background 'default nil t)))
+                              'face `(:background ,(face-background 'tab-bar nil t)))
                  tab-bar-new-tab :help "New tab"))))
   (defvar my/tab-bar-height 2.0
     "Height of the tab bar, in lines of its font; the mode line's.")
