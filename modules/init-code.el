@@ -92,6 +92,27 @@ script's for loop).  For `post-self-insert-hook'."
                                       (or (treesit-defun-at-point)
                                           (my/top-level-node-at-point)))))
       (indent-region (treesit-node-start node) (treesit-node-end node))))
+  (defun my/brace-level-column (bol offset)
+    "Return the column OFFSET in from the line of the bracket around BOL.
+At a closing bracket it is that line's column, and outside brackets 0:
+the indentation the brackets alone give, for code tree-sitter cannot
+parse yet."
+    (save-excursion
+      (goto-char bol)
+      (let ((closes (looking-at-p "\\s)"))
+            (open (nth 1 (syntax-ppss bol))))
+        (if (not open)
+            0
+          (goto-char open)
+          (+ (current-indentation) (if closes 0 offset))))))
+  (defun my/treesit-prepend-indent-rules (language rules)
+    "Put RULES ahead of LANGUAGE's tree-sitter indent rules, in this buffer."
+    (setq-local treesit-simple-indent-rules
+                (cons (cons language
+                            (append rules (alist-get language
+                                                     treesit-simple-indent-rules)))
+                      (assq-delete-all language (copy-sequence
+                                                 treesit-simple-indent-rules)))))
   (defun my/indent-defuns-on-close ()
     "Make } or end indent anew the definition it closes, in this buffer."
     (add-hook 'post-self-insert-hook #'my/indent-defun-on-close 90 t))
@@ -277,10 +298,86 @@ only when Emacs knows the grammar's source; new buffers then use it."
   :ensure nil
   :defer t
   :preface
+  (defun my/c-macro-line-p (_node _parent bol)
+    "Return t if the line at BOL continues a macro; an indent matcher.
+That is when the line before ends in a backslash: tree-sitter reads a
+macro's body as one opaque token, so it cannot indent the lines in it."
+    (save-excursion
+      (goto-char bol)
+      (and (zerop (forward-line -1))
+           (looking-at-p ".*\\\\[ \t]*$"))))
+  (defun my/c-macro-line-offset (_node _parent bol)
+    "Return the column for the macro line at BOL, as Linux writes them.
+The first line of the body is one level in from the #define; after
+that a line follows the one before it, one level deeper after a { and
+one level out at a }."
+    (save-excursion
+      (goto-char bol)
+      (let ((closes (looking-at-p "}")))
+        (forward-line -1)
+        (back-to-indentation)
+        (if (looking-at-p "#")
+            c-ts-mode-indent-offset
+          (+ (current-indentation)
+             (if (looking-at-p ".*{[ \t]*\\\\[ \t]*$") c-ts-mode-indent-offset 0)
+             (if closes (- c-ts-mode-indent-offset) 0))))))
+  (defun my/c-unparsed-comment-p (_node _parent bol)
+    "Return t if BOL is in a /* comment tree-sitter does not see yet.
+Until its */ is typed, tree-sitter reads a comment as broken code and
+indents its lines a level in; a matcher."
+    (and (nth 4 (save-excursion (syntax-ppss bol)))
+         (not (equal (treesit-node-type (treesit-node-at bol)) "comment"))))
+  (defun my/c-comment-start (_node _parent bol)
+    "Return where the comment around BOL starts; an indent anchor."
+    (nth 8 (save-excursion (syntax-ppss bol))))
+  (defun my/c-preprocessor-line-p (_node _parent bol)
+    "Return t if the line at BOL is a preprocessor directive; a matcher."
+    (save-excursion (goto-char bol) (looking-at-p "#")))
+  (defun my/c-after-directive-p (_node _parent bol)
+    "Return t if the line at BOL follows a directive inside braces.
+Directives in an enum or an initializer (X-macros) break the parse
+around them; a matcher."
+    (save-excursion
+      (goto-char bol)
+      (and (nth 1 (syntax-ppss bol))
+           (zerop (forward-line -1))
+           (or (looking-at-p "[ \t]*#")
+               (and (zerop (forward-line -1))
+                    (looking-at-p ".*\\\\[ \t]*$"))))))
+  (defun my/c-brace-level-offset (_node _parent bol)
+    "Return the column one level in from the { around BOL; an offset."
+    (my/brace-level-column bol c-ts-mode-indent-offset))
+  (defun my/c-ternary-colon-p (node parent _bol)
+    "Return t if NODE is the : of a conditional expression PARENT."
+    (and (equal (treesit-node-type node) ":")
+         (equal (treesit-node-type parent) "conditional_expression")))
+  (defun my/c-ternary-question (_node parent _bol)
+    "Return where the ? of the conditional expression PARENT is.
+An indent anchor: a : that starts a line lines up under its ?."
+    (treesit-node-start
+     (seq-find (lambda (child) (equal (treesit-node-type child) "?"))
+               (treesit-node-children parent))))
+  (defconst my/c-ts-common-rules
+    '((my/c-unparsed-comment-p my/c-comment-start 1)
+      (my/c-macro-line-p column-0 my/c-macro-line-offset)
+      (my/c-preprocessor-line-p column-0 0)
+      (my/c-after-directive-p column-0 my/c-brace-level-offset)
+      ((and (parent-is "initializer_list")
+            (or (node-is "initializer_list") (node-is "}")))
+       column-0 my/c-brace-level-offset)
+      (my/c-ternary-colon-p my/c-ternary-question 0))
+    "Indent rules for C and C++ alike, ahead of the mode's own.
+A comment's lines while its */ is not typed yet, macro bodies
+continued over lines, directives at column 0 wherever
+they are (inside an enum too) and the line after them at its brace's
+level, the braced lists in a list from their braces alone (inside a
+function not closed yet the tree has them wrong), and a : under its
+?.")
   (defun my/c-ts-style ()
     "Indent this buffer with tabs, 8 columns wide, as Linux does."
     (setq-local indent-tabs-mode t
                 tab-width 8)
+    (my/treesit-prepend-indent-rules 'c my/c-ts-common-rules)
     (my/indent-defuns-on-close))
   (defun my/c++-shift-continuation-p (node parent _bol)
     "Return t if NODE, starting a line, continues a chain of <<.
@@ -300,25 +397,106 @@ does."
                                  "<<")))
                (setq expr left)))
       (treesit-node-start (treesit-node-child-by-field-name expr "operator"))))
+  (defun my/c++-namespace-brace (bol)
+    "Return the { around BOL if it opens a namespace, or nil."
+    (when-let* ((open (nth 1 (save-excursion (syntax-ppss bol)))))
+      (save-excursion
+        (goto-char open)
+        (and (eq (char-after) ?{)
+             (progn (back-to-indentation)
+                    (looking-at-p "\\(inline[ \t]+\\)?namespace\\_>"))
+             open))))
+  (defun my/c++-in-namespace-p (_node _parent bol)
+    "Return t if BOL is directly inside a namespace; an indent matcher.
+It reads the braces, not the tree, so a namespace not closed yet,
+which tree-sitter reads as an error, counts too."
+    (and (my/c++-namespace-brace bol) t))
+  (defun my/c++-namespace-offset (_node _parent bol)
+    "Return the column of the namespace line around BOL: no indentation."
+    (save-excursion (goto-char (my/c++-namespace-brace bol))
+                    (current-indentation)))
+  (defun my/c++-operator-continuation-p (node parent _bol)
+    "Return t if NODE is a binary operator, other than <<, starting a line.
+PARENT is its parent; an indent matcher."
+    (and (equal (treesit-node-field-name node) "operator")
+         (equal (treesit-node-type parent) "binary_expression")
+         (not (equal (treesit-node-type node) "<<"))))
+  (defun my/c++-expression-start (_node parent _bol)
+    "Return where the binary expression that PARENT is part of starts.
+An indent anchor: a line that starts with an operator, as in a ranges
+pipeline, lines up under the first operand, as clang-format does."
+    (while (equal (treesit-node-type (treesit-node-parent parent))
+                  "binary_expression")
+      (setq parent (treesit-node-parent parent)))
+    (treesit-node-start parent))
+  (defun my/c++-lambda-of (parent)
+    "Return the lambda whose body is PARENT, or nil."
+    (and (equal (treesit-node-type parent) "compound_statement")
+         (let ((lambda (treesit-node-parent parent)))
+           (and (equal (treesit-node-type lambda) "lambda_expression")
+                lambda))))
+  (defun my/c++-lambda-in-condition-p (lambda)
+    "Return t if LAMBDA is inside the condition of an if or a loop."
+    (equal (treesit-node-type
+            (treesit-parent-until
+             lambda (lambda (node)
+                      (member (treesit-node-type node)
+                              '("condition_clause" "compound_statement")))))
+           "condition_clause"))
+  (defun my/c++-lambda-line-operand (lambda)
+    "Return where the line of LAMBDA starts, past an operator leading it."
+    (save-excursion
+      (goto-char (treesit-node-start lambda))
+      (back-to-indentation)
+      (when (looking-at "[-|&+*/%^<>=!?:]+[ \t]+")
+        (goto-char (match-end 0)))
+      (point)))
+  (defun my/c++-odd-lambda-body-p (_node parent _bol)
+    "Return t if PARENT is the body of a lambda clang-format moves.
+That is a lambda on a line led by an operator, or in a condition; a
+matcher."
+    (when-let* ((lambda (my/c++-lambda-of parent)))
+      (or (my/c++-lambda-in-condition-p lambda)
+          (/= (my/c++-lambda-line-operand lambda)
+              (save-excursion (goto-char (treesit-node-start lambda))
+                              (back-to-indentation)
+                              (point))))))
+  (defun my/c++-lambda-body-anchor (_node parent _bol)
+    "Return where PARENT's lambda line starts, past a leading operator."
+    (my/c++-lambda-line-operand (my/c++-lambda-of parent)))
+  (defun my/c++-lambda-body-offset (node parent _bol)
+    "Return the offset of NODE in the lambda body PARENT, as clang-format.
+One level for the body (none for its }), and one more in a condition,
+the continuation of the condition's line."
+    (+ (if (equal (treesit-node-type node) "}") 0 c-ts-mode-indent-offset)
+       (if (my/c++-lambda-in-condition-p (my/c++-lambda-of parent))
+           c-ts-mode-indent-offset
+         0)))
+  (defun my/c++-first-initializer (_node parent _bol)
+    "Return where the first member initializer in PARENT starts."
+    (treesit-node-start (treesit-node-child parent 0 t)))
   (defun my/c++-ts-style ()
     "Indent this buffer with spaces, 4 columns a level.
 A line that continues a chain of << lines up under its first <<, and
 every member of a class is one level in, not only the first after an
 access label."
     (setq-local indent-tabs-mode nil
-                c-ts-mode-indent-offset 4
-                treesit-simple-indent-rules
-                (cons (cons 'cpp
-                            (append
-                             '((my/c++-shift-continuation-p
-                                my/c++-shift-chain-start 0)
-                               ((and (parent-is "field_declaration_list")
-                                     (not (node-is "access_specifier"))
-                                     (not (node-is "}")))
-                                parent-bol c-ts-mode-indent-offset))
-                             (alist-get 'cpp treesit-simple-indent-rules)))
-                      (assq-delete-all 'cpp (copy-sequence
-                                             treesit-simple-indent-rules))))
+                c-ts-mode-indent-offset 4)
+    (my/treesit-prepend-indent-rules
+     'cpp (append my/c-ts-common-rules
+                  '((my/c++-in-namespace-p column-0 my/c++-namespace-offset)
+                    (my/c++-shift-continuation-p my/c++-shift-chain-start 0)
+                    (my/c++-operator-continuation-p my/c++-expression-start 0)
+                    (my/c++-odd-lambda-body-p my/c++-lambda-body-anchor
+                                              my/c++-lambda-body-offset)
+                    ((node-is "field_initializer_list")
+                     parent-bol c-ts-mode-indent-offset)
+                    ((parent-is "field_initializer_list")
+                     my/c++-first-initializer 0)
+                    ((and (parent-is "field_declaration_list")
+                          (not (node-is "access_specifier"))
+                          (not (node-is "}")))
+                     parent-bol c-ts-mode-indent-offset))))
     (my/indent-defuns-on-close))
   (defun my/man-at-point ()
     "Show the man page, section 3, for the name at point.
@@ -359,6 +537,9 @@ wherever point is on it."
   ;; PEP 8: 4 spaces, always; never guessed from the file at hand
   (python-indent-offset 4)
   (python-indent-guess-indent-offset nil)
+  ;; a bracket opened on a def, if or with line: its lines one level in,
+  ;; as black does, not two
+  (python-indent-def-block-scale 1)
   :preface
   (defun my/pydoc-at-point ()
     "Show pydoc's documentation for the dotted name at point."
@@ -367,6 +548,20 @@ wherever point is on it."
                     (user-error "No name at point"))))
       (my/show-doc-command (format "pydoc %s" name)
                            python-shell-interpreter "-m" "pydoc" name)))
+  ;; python.el re-indents a lone closing bracket only when typing before
+  ;; one electric-pair inserted; without pairing it stays where typed.
+  (defun my/python-indent-closing-bracket ()
+    "Indent the line a closing bracket starts, back to its opener's line.
+For `post-self-insert-hook'."
+    (when (and (memq last-command-event '(?\) ?\] ?\}))
+               (save-excursion (backward-char)
+                               (skip-chars-backward " \t")
+                               (bolp)))
+      (python-indent-line)))
+  (defun my/python-style ()
+    "Make a closing bracket that starts a line indent it, in this buffer."
+    (add-hook 'post-self-insert-hook #'my/python-indent-closing-bracket nil t))
+  :hook (python-base-mode . my/python-style)
   :config
   ;; In :config, not :bind: C-c C-d must stop being a command before it
   ;; can be a prefix.
@@ -494,17 +689,30 @@ and its first element is on the line of its [ or (.  For
     "Return where PARENT's first element starts.
 For `treesit-simple-indent-rules'."
     (treesit-node-start (treesit-node-child parent 0 t)))
+  (defun my/rust-brace-level-offset (_node _parent bol)
+    "Return the column one level in from the bracket around BOL; an offset."
+    (my/brace-level-column bol rust-ts-mode-indent-offset))
   (defun my/rust-ts-style ()
-    "Indent this buffer with spaces, 4 columns a level.
-A list continued after its first element lines up under that element."
-    (setq-local indent-tabs-mode nil
-                treesit-simple-indent-rules
-                (cons (cons 'rust (cons '(my/rust-aligned-list-p
-                                          my/rust-first-element 0)
-                                        (alist-get 'rust
-                                                   treesit-simple-indent-rules)))
-                      (assq-delete-all 'rust (copy-sequence
-                                              treesit-simple-indent-rules))))
+    "Indent this buffer with spaces, 4 columns a level, as rustfmt does.
+A list continued after its first element lines up under that element.
+rust-ts-mode has no rule for a where clause or a { on its own line
+after a signature or a condition, and leaves those lines where they
+are: where at the item's column, its bounds a level in, and the {
+back at the item's column.  A statement the tree cannot place yet (in
+a function not closed, after a macro) goes a level in from its brace."
+    (setq-local indent-tabs-mode nil)
+    (my/treesit-prepend-indent-rules
+     'rust '((my/rust-aligned-list-p my/rust-first-element 0)
+             ((node-is "where_clause") parent-bol 0)
+             ((parent-is "where_clause") parent-bol rust-ts-mode-indent-offset)
+             ((and (or (node-is "block") (node-is "declaration_list")
+                       (node-is "field_declaration_list"))
+                   (or (parent-is "function_item") (parent-is "impl_item")
+                       (parent-is "trait_item") (parent-is "struct_item")
+                       (parent-is "if_expression") (parent-is "while_expression")
+                       (parent-is "for_expression")))
+              parent-bol 0)
+             ((parent-is "ERROR") column-0 my/rust-brace-level-offset)))
     (my/indent-defuns-on-close))
   :custom
   (rust-ts-mode-indent-offset 4)
