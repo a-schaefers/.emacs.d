@@ -35,6 +35,9 @@ What it uses instead, and why it's enough:
 - *Debugging:* if the compiler is good enough for an LSP to report errors
   from, it's good enough for me, through =F5= with its errors linked into the
   code; plus plain gdb, rust-gdb or pdb breakpoints when it takes stepping.
+  And am I going to step through it myself? No: an agent does it right in
+  front of me over MCP, setting the breakpoints, stepping the code and
+  fixing it, while I watch, or go get another cup of coffee.
 - *Completion:* LSP completion was always hit or miss, sometimes
   distracting, and often turned off anyway. hippie-expand is fine, and minuet
   adds an AI on demand: DeepSeek (through DeepInfra), or MiMo running locally
