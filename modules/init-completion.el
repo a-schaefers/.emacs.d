@@ -53,7 +53,8 @@
 ;;   C-c f f     find a file in the project, fuzzy as you type (ripgrep's
 ;;               file list; outside a project, this directory's)
 ;;   C-c p f     the same through project.el (C-c p is its prefix)
-;;   M-x consult-ripgrep  search the project's contents, live
+;;   C-c p s g   search the project's contents, live (consult-ripgrep;
+;;               the key is in init-review, with project.el's)
 (use-package consult
   :ensure t
   :defer t

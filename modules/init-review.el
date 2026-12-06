@@ -19,12 +19,19 @@
   (setq magit-repository-directories `((,my/projects . 1))))
 
 ;; Built-in project.el: C-x p, also on C-c p.  It learns every repo in
-;; my/projects the first time it loads.
+;; my/projects the first time it loads.  C-c p is C-x p plus my own keys:
+;;
+;;   C-c p s g   search the project's contents, live (consult-ripgrep)
+;;               (C-x p s is still the project shell)
 (use-package project
   :ensure nil
   :defer t
   :init
-  (keymap-global-set "C-c p" project-prefix-map)
+  (defvar-keymap my/project-map
+    :doc "C-x p's project commands, plus my own keys, for C-c p."
+    :parent project-prefix-map
+    "s g" #'consult-ripgrep)
+  (keymap-global-set "C-c p" my/project-map)
   :config
   (project-remember-projects-under my/projects))
 
