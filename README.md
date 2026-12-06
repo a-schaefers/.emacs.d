@@ -1,3 +1,8 @@
+# .emacs.d
+
+![The emacs-os commander at startup, waiting at its λ prompt](screenshots/commander.png)
+
+```txt
                           .emacs.d
                           --------
 
@@ -65,10 +70,12 @@ EMACS-OS COMMANDER
 
     machine localhost port 8090 login emacs-os-commander password wba-...
 
-  M-x emacs-os-commander brings it back.  /start launches the
+  F12 shows or hides it in a window; ` drops it down over the frame
+  like a Quake console (C-u ` types a real backtick), and a reply peeks
+  in the same way without taking the focus.  /start launches the
   orchestrator in tmux, /status checks that it listens, /help lists the
   rest.  The header line ends with tmux attach -t emacs-os-commander, to
-  watch the orchestrator or answer its prompts.  C-c C-c stops waiting;
+  watch the orchestrator or answer its prompts.  C-c C-c interrupts it;
   M-p / M-n walk the history.
 
 
@@ -226,3 +233,4 @@ KEYBINDS
     C-c d           duplicate line or region
     C-c D           duplicate and comment
     C-c k / C-c C-k kill whole line
+```
