@@ -515,10 +515,16 @@ adapter, the program, how to build it first (=make= when there's a
 Makefile, else =cc -g -O0= on the directory's sources; =cargo build=), and
 to stop at the start when no breakpoint is set (Go at =main.main=, through
 a breakpoint that goes when the session ends; bashdb always stops on the
-script's first line).
-=RET= builds and runs it; a
-build that succeeds closes its window, one that fails stays. The next =F7=
-in the project offers the same line again.
+script's first line). =RET= builds and runs it; a build that succeeds
+closes its window, one that fails stays. The next =F7= in the project
+offers the same line again, with the stop at the start following the
+breakpoints set by then.
+
+=F9= sets or clears a breakpoint on this line, for whichever debugger is
+in play: in a GUD session, GUD's (gdb toggles; pdb, jdb and the rest
+set it, =C-u F9= clears it); in gdscript-mode's own debugger, its own;
+otherwise dape's, before or during a session. So it's =F9= to mark the
+line and =F7= to debug, in every language, with dape or without.
 
 | =C-x C-a d= | debug (as =F7=)    | =C-x C-a b= | breakpoint here      |
 | =C-x C-a n= | next line          | =C-x C-a s= | step in              |
@@ -739,10 +745,11 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 * Keybinds
 
 | =C-c i=      | edit init.el                                            |
-| =F5=         | compile                                                 |
+| =F5=         | compile (in GDScript: run the Godot project)            |
 | =F6=         | indentation: house style or Emacs's defaults            |
 | =F7=         | debug: dape, else the plain debugger (=C-u F7=: plain)  |
 | =F8=         | theme: dark (ef-dream) or light (ef-reverie)            |
+| =F9=         | breakpoint on this line, for the debugger in play       |
 | =C-<return>= | shell in current dir (better-shell-lite)                |
 | =C-c p=      | project prefix (project.el's =C-x p=, plus =C-c p s g=) |
 

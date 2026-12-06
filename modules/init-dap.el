@@ -36,6 +36,9 @@
 ;; and to stop at the start when no breakpoint is set.  RET runs it, and
 ;; the next F7 in the project offers it again.
 ;;
+;; F9 sets or clears a breakpoint on this line, for the debugger in use:
+;; GUD's in a GUD session, gdscript-mode's in its own, else dape's.
+;;
 ;; Keys, under GUD's prefix: dape's are C-x C-a and a letter, GUD's
 ;; C-x C-a and a control letter, so both work.  repeat-mode: after
 ;; C-x C-a n, n steps again, s steps in, c continues.
@@ -74,6 +77,12 @@
   (defvar gud-global-map)
   (defvar eglot-autostart-servers)
   (declare-function gdscript-godot-open-project-in-editor "gdscript-godot" ())
+  (declare-function gdscript-debug-toggle-breakpoint "gdscript-debug" ())
+  (declare-function gud-break "gud" (arg))
+  (declare-function gud-remove "gud" (arg))
+  (defvar gud-comint-buffer)
+  (defvar gud-minor-mode)
+  (defvar gdb-breakpoints-list)
   (defvar my/dape-adapters
     '(((c-mode c-ts-mode c++-mode c++-ts-mode) gdb lldb-dap)
       ((rust-mode rust-ts-mode) rust-gdb lldb-dap)
@@ -455,7 +464,18 @@ The value is (NAME . OPTIONS), for `dape-command'; nil if there is none."
                                            (concat "(" string ")")))))
                 ((eq (car form) name))
                 ((cl-evenp (length (cdr form)))))
-      form))
+      (cons name (my/dape-refresh-stop (cdr form) (my/dape-options name)))))
+  (defun my/dape-refresh-stop (options fresh)
+    "Return OPTIONS with its stop-at-the-start option as in FRESH.
+A remembered line keeps what was typed, but whether to stop at the start
+depends on the breakpoints set now."
+    (let ((keys '(:stopAtBeginningOfMainSubprogram :stopOnEntry :stopAtEntry))
+          (result (copy-sequence options)))
+      (dolist (key keys)
+        (cl-remf result key))
+      (dolist (key keys result)
+        (when (plist-member fresh key)
+          (setq result (append result (list key (plist-get fresh key))))))))
   (defun my/dape-compile-done (buffer)
     "Close the build BUFFER that succeeded, window and all.
 For `dape-compile-hook'."
@@ -509,6 +529,47 @@ For `dape-compile-hook'."
                                  (project-root project)
                                default-directory)))
       (my/debug-comint "iex" command)))
+  (defun my/gud-live-p ()
+    "Return t if a GUD session (gdb, pdb, jdb, ...) is running."
+    (and (boundp 'gud-comint-buffer)
+         (buffer-live-p gud-comint-buffer)
+         (get-buffer-process gud-comint-buffer)
+         t))
+  (defun my/gdb-breakpoint-here-p ()
+    "Return t if gdb has a breakpoint on this line."
+    (let ((file (and buffer-file-name (file-truename buffer-file-name)))
+          (line (number-to-string (line-number-at-pos))))
+      (and file
+           (boundp 'gdb-breakpoints-list)
+           (seq-some (lambda (entry)
+                       (let ((fullname (alist-get 'fullname (cdr entry))))
+                         (and fullname
+                              (equal (file-truename fullname) file)
+                              (equal (alist-get 'line (cdr entry)) line))))
+                     gdb-breakpoints-list)
+           t)))
+  (defun my/gdscript-debug-live-p ()
+    "Return t if gdscript-mode's own debugger has a game connected."
+    (and (bound-and-true-p gdscript-server-clients) t))
+  (defun my/debug-breakpoint (&optional clear)
+    "Set or clear a breakpoint on this line, for the debugger in use.
+In a GUD session, GUD's: gdb toggles; pdb, jdb and the rest set it, and
+CLEAR (\\[universal-argument]) clears it.  In gdscript-mode's own
+debugger, its breakpoint.  Otherwise dape's, set before or during a
+session: the next \\[my/debug] uses it."
+    (interactive "P")
+    (cond
+     ((my/gud-live-p)
+      (if (or clear
+              (and (eq (buffer-local-value 'gud-minor-mode gud-comint-buffer)
+                       'gdbmi)
+                   (my/gdb-breakpoint-here-p)))
+          (gud-remove 1)
+        (gud-break 1)))
+     ((and (my/gdscript-debug-live-p)
+           (derived-mode-p 'gdscript-mode 'gdscript-ts-mode))
+      (gdscript-debug-toggle-breakpoint))
+     (t (call-interactively #'dape-breakpoint-toggle))))
   (defun my/debug-plain-start ()
     "Debug this buffer's program in its language's plain debugger."
     (if-let* ((entry (my/dape-plain)))
@@ -534,7 +595,8 @@ rust-gdb, pdb, jdb, node inspect, ..."
         (when (and names (not plain))
           (message "No debug adapter here for %s (dape looks for %s)"
                    mode (mapconcat #'symbol-name names ", ")))))))
-  :bind ("<f7>" . my/debug)
+  :bind (("<f7>" . my/debug)
+         ("<f9>" . my/debug-breakpoint))
   :config
   ;; GUD and dape both take C-x C-a, and the last loaded wins: bind it
   ;; to both maps, dape's first, so C-x C-a C-b breaks in GUD and C-x C-a

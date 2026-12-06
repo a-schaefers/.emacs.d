@@ -74,9 +74,12 @@ For `post-self-insert-hook'."
                '(gdscript "https://github.com/PrestonKnopp/tree-sitter-gdscript"
                           "v6.1.0"))
   :config
-  ;; F7 debugs, as in every language (init-dap); gdscript-mode's own
-  ;; debugger keeps C-c C-d c and is what F7 falls back to.
-  (keymap-unset gdscript-mode-map "<f7>" t))
+  ;; The function keys mean here what they mean everywhere: F6 switches
+  ;; the indentation style, F7 debugs and F9 sets a breakpoint (init-dap,
+  ;; which uses gdscript-mode's own debugger when it is the one running).
+  ;; F5 stays gdscript-mode's: for Godot, compiling is running the project.
+  (dolist (key '("<f6>" "<f7>" "<f9>"))
+    (keymap-unset gdscript-mode-map key t)))
 
 ;; C#: 4 spaces, as dotnet format: a constructor's : base(...) one level
 ;; in from the constructor.
