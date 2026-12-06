@@ -24,7 +24,9 @@ In 1958 John McCarthy sat down to design a language. He based it on lambda
 calculus. He called it Lisp. The paper came out in 1960. It was called
 "Recursive Functions of Symbolic Expressions and Their Computation by
 Machine." The core idea was simple. Lists were data. Lists were also code.
-The language could rewrite itself.
+The language could rewrite itself. He had also coined the term /artificial
+intelligence/. Sixty-odd years on, Emacs is that Lisp machine, and the AI
+he imagined sits at its keyboard.
 #+END_QUOTE
 
 A GNU Emacs 31 configuration for people who want Emacs to be the whole
