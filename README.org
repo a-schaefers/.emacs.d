@@ -15,11 +15,12 @@ built for that, not for typing code by hand.
   an MCP tool, not install a package. Where that trust starts and stops:
   [[*Trust and security][Trust and security]].
 - *The same keys in every language, server or not.* =C-c C-d d= shows the
-  docs, =F5= compiles or runs, =M-.= jumps to the definition, =C-c l r=
-  renames, and paredit's keys walk the tree-sitter grammar, in C, Rust, Go,
-  Python, Lua and Lisp alike. Where a language server is installed the keys
-  ask it; where none is they still work, from tags, ripgrep and the
-  language's manual.
+  docs, =F5= compiles or runs, =F7= debugs and =F9= sets a breakpoint,
+  =M-.= jumps to the definition, =C-c l r= renames, and paredit's keys walk
+  the tree-sitter grammar, in C, Rust, Go, Python, Lua and Lisp alike.
+  Where a language server or a debug adapter is installed the keys use it;
+  where none is they still work, from tags, ripgrep, the language's manual
+  and its plain debugger.
 - *Indentation proven by typing.* Each language indents as its formatter or
   community writes it (kernel C, rustfmt, gofmt, black, Prettier, dotnet
   format, RuboCop, mix format, terraform fmt), which is how Claude writes
@@ -103,19 +104,19 @@ dape), on one condition: used when they're on the machine, never needed.
 
 What else it leans on:
 
-- *Debugging:* most bugs fall to the compiler or interpreter itself,
-  through =F5= with its errors linked into the code. When it takes
-  stepping, =F7= builds the program and opens a modern debugger: locals,
-  the stack, watches and a REPL in side windows, each value inline as you
-  step. That's dape over the Debug Adapter Protocol, in every language
-  here, its adapter fetched on the first =F7= if you say yes; and the
-  plain gdb, pdb, jdb or =node inspect= for whoever would rather not. And am I going to
-  step through it myself? Not unless I want to: an agent does it right in
-  front of me over MCP, setting the breakpoints, stepping, reading the
-  locals and fixing the code, while I watch, or go get another cup of
-  coffee. Or I step and it stands by: it sees the same session, so it can
-  explain a value, suggest the next breakpoint, or fix a setup that
-  doesn't start.
+- *Debugging:* most bugs fall to the compiler or interpreter itself, through
+  =F5= with its errors linked into the code. When it takes stepping, =F7=
+  builds the program and opens a modern debugger: locals, the stack, watches
+  and a REPL in side windows, each value inline as you step. That's dape
+  over the Debug Adapter Protocol, in every language here, its adapter
+  fetched on the first =F7= if you say yes; and the plain gdb, pdb, jdb or
+  =node inspect= for whoever would rather not, with the same =F9= for a
+  breakpoint. And am I going to step through it myself? Not unless I want
+  to: an agent does it right in front of me over MCP, setting the
+  breakpoints, stepping, reading the locals and fixing the code, while I
+  watch, or go get another cup of coffee. Or I step and it stands by: it
+  sees the same session, so it can explain a value, suggest the next
+  breakpoint, or fix a setup that doesn't start.
 - *Completion:* the server's, as you type, where one runs; and an AI on
   demand everywhere: minuet on =M-/= through DeepSeek (on DeepInfra), or
   MiMo running locally for offline use. The heavy lifting is frontier
@@ -159,21 +160,21 @@ deep dive the AI's codebase.
 
 Modules, loaded in this order by =boot=:
 
-| defaults   | better-defaults, built-ins, global keys, server                         |
-| elpaca     | package manager; =:ensure= works from here on                           |
-| look       | fonts, Ef themes, padding, tab bar, mode and header lines, icons        |
-| env        | env vars, PATH (env-manager)                                            |
-| completion | vertico, orderless, consult                                             |
-| review     | magit, ediff, project.el, shells                                        |
-| code       | tree-sitter, indentation, compile (F5), tags, debuggers, saving code    |
-| web        | JSON, YAML, JavaScript, TypeScript, HTML, CSS: as Prettier indents them |
-| langs      | GDScript, C#, Java, Clojure, shell, Docker, Terraform, Ruby, Elixir     |
-| lsp        | language servers and linters when installed, the same keys without      |
-| dap        | =F7=: dape when an adapter is installed or fetched, plain without       |
-| lisp       | slime, paredit, crux                                                    |
-| comms      | wanderlust, rcirc                                                       |
-| media      | emms, jellyfin, elcava, embr                                            |
-| ai         | emacs-os-mcp, the emacs-os commander, minuet                            |
+| defaults   | better-defaults, built-ins, global keys, server                            |
+| elpaca     | package manager; =:ensure= works from here on                              |
+| look       | fonts, Ef themes, padding, tab bar, mode and header lines, icons           |
+| env        | env vars, PATH (env-manager)                                               |
+| completion | vertico, orderless, consult                                                |
+| review     | magit, ediff, project.el, shells                                           |
+| code       | tree-sitter, indentation, compile (F5), tags, debuggers, saving code       |
+| web        | JSON, YAML, JavaScript, TypeScript, HTML, CSS: as Prettier indents them    |
+| langs      | GDScript, C#, Java, Clojure, shell, Docker, Terraform, Ruby, Elixir        |
+| lsp        | language servers and linters when installed, the same keys without         |
+| dap        | =F7= and =F9=: dape when an adapter is installed or fetched, plain without |
+| lisp       | slime, paredit, crux                                                       |
+| comms      | wanderlust, rcirc                                                          |
+| media      | emms, jellyfin, elcava, embr                                               |
+| ai         | emacs-os-mcp, the emacs-os commander, minuet                               |
 
 A module that fails is logged in =boot-log= and skipped; the rest still
 boots. =M-x boot-reload= reloads one module in the running Emacs.
@@ -240,8 +241,9 @@ Where Workbench is installed, Emacs starts in =*emacs-os commander*=, a
 comint REPL whose other end is the [[https://github.com/a-schaefers/workbench][Workbench]] orchestrator: a Claude Code
 session in workbench mode in the package's own repository (Elpaca's
 checkout, or yours in =~/repos=), which answers by driving this Emacs over
-emacs-os-mcp. Elsewhere =M-x emacs-os-commander= opens it. Each line goes over Workbench's chat
-API with the agent token =emacs-os-commander=, read from =~/.authinfo=:
+emacs-os-mcp. Elsewhere =M-x emacs-os-commander= opens it. Each line goes
+over Workbench's chat API with the agent token =emacs-os-commander=, read
+from =~/.authinfo=:
 
 #+begin_example
 machine localhost port 8090 login emacs-os-commander password wba-...
@@ -295,13 +297,13 @@ and what each connection may say, is decided before the agent gets in:
 The same keys whether a language server runs or not; with one, they ask
 it.
 
-| highlighting | tree-sitter, built into Emacs: every language with a tree-sitter mode uses it (Rust, Go, TypeScript, C, ...)                                                                   |
-| indenting    | tree-sitter too, tuned per language to its own style (below)                                                                                                                   |
-| writing      | the emacs-os commander (the AI writes the code); the server's completion as you type; minuet for completion at point, on demand                                                |
-| navigating   | the server, else ctags, for definitions (=M-.= =M-,= =M-?=); consult and ripgrep to find files and search them                                                                 |
-| checking     | the server's diagnostics, else a linter's, on their line as you type                                                                                                           |
-| reviewing    | Magit, and ediff when it takes two files side by side                                                                                                                          |
-| debugging    | mostly the compilers and interpreters themselves, through =F5=: their errors link straight into the code; =F7= to step: dape with an adapter, else gdb, pdb, jdb, node inspect |
+| highlighting | tree-sitter, built into Emacs: every language with a tree-sitter mode uses it (Rust, Go, TypeScript, C, ...)                                                                                     |
+| indenting    | tree-sitter too, tuned per language to its own style (below)                                                                                                                                     |
+| writing      | the emacs-os commander (the AI writes the code); the server's completion as you type; minuet for completion at point, on demand                                                                  |
+| navigating   | the server, else ctags, for definitions (=M-.= =M-,= =M-?=); consult and ripgrep to find files and search them                                                                                   |
+| checking     | the server's diagnostics, else a linter's, on their line as you type                                                                                                                             |
+| reviewing    | Magit, and ediff when it takes two files side by side                                                                                                                                            |
+| debugging    | mostly the compilers and interpreters themselves, through =F5=: their errors link straight into the code; =F7= to step and =F9= to break: dape with an adapter, else gdb, pdb, jdb, node inspect |
 
 Lisp has more: the REPL is the IDE ([[*SLIME][SLIME]], below).
 
@@ -381,9 +383,10 @@ server, they're its docs; without, the language's own manual below.
 | Common Lisp | SLIME's own                                                                                                                                                                                                     |
 | C, C++      | the man page, section 3 (=pacman -S man-pages=); =std::strlen= is strlen(3)                                                                                                                                     |
 | Python      | pydoc                                                                                                                                                                                                           |
-| Go          | go doc (go-ts-mode's docstring command: =M-x=)                                                                                                                                                                  |
+| Go          | go doc                                                                                                                                                                                                          |
 | Rust        | the local rustdoc (=rustup component add rust-docs=), in eww: a path opens its page, a bare name the page of that item (it asks when several share the name); =C-u= first for this project's docs (=cargo doc=) |
 | Lua         | the reference manual for the installed version, online, at the function                                                                                                                                         |
+| the rest    | the server's docs; =C-c C-d m= says there's no manual                                                                                                                                                           |
 
 Links open in eww (browse-url); =M-x embr-browse= for a page that needs a
 real browser.
@@ -526,7 +529,7 @@ set it, =C-u F9= clears it); in gdscript-mode's own debugger, its own;
 otherwise dape's, before or during a session. So it's =F9= to mark the
 line and =F7= to debug, in every language, with dape or without.
 
-| =C-x C-a d= | debug (as =F7=)    | =C-x C-a b= | breakpoint here      |
+| =C-x C-a d= | debug (as =F7=)    | =C-x C-a b= | breakpoint (as =F9=) |
 | =C-x C-a n= | next line          | =C-x C-a s= | step in              |
 | =C-x C-a o= | step out           | =C-x C-a c= | continue             |
 | =C-x C-a u= | run to point       | =C-x C-a r= | restart              |
@@ -545,23 +548,28 @@ takes the plain expression), and bashdb's takes a variable's bare name,
 =total=, not =$total=. More adapters (codelldb, cpptools, ...) are in
 dape's =dape-configs=: =M-x dape= runs any of them.
 
-The plain debuggers for C, C++, Rust, Go, Python and Java are GUD, the
-built-in debugger front end; the same keys for all.
+=C-u F7= is the plain debugger, its command line filled in to edit, as
+=F5= does. gdb, rust-gdb, pdb and jdb run in GUD, Emacs's own debugger
+front end, with the same keys for all; =node inspect=, =bash -x=, the
+rdbg console and =iex -S mix= run in a buffer of their own.
 
-| =M-x gdb=         | C and C++: build with =gcc -g -O0=, then ~gdb -i=mi ./prog~ opens source, locals, stack, breakpoints and the program's I/O in one layout, at main |
-| =M-x my/rust-gdb= | Rust: cargo build, then rust-gdb (gdb with Rust's pretty printers: a String shows "hello"), with the Cargo binary filled in                       |
-| =M-x pdb=         | Python: =python -m pdb script.py=                                                                                                                 |
+| C, C++, Go | build with debug info first (=F5=), then ~gdb -i=mi ./prog~ opens source, locals, stack, breakpoints and the program's I/O in one layout, at main |
+| Rust       | cargo build, then rust-gdb (gdb with Rust's pretty printers: a String shows "hello"), the Cargo binary filled in                                  |
+| Python     | =python -m pdb script.py=                                                                                                                         |
+| Java       | jdb                                                                                                                                               |
 
-In the source, while it runs:
+In the source, while GUD runs:
 
-| =C-x C-a C-b= | break here (in gdb also: click the fringe) |
-| =C-x C-a C-d= | delete the breakpoint here                 |
-| =C-x C-a C-n= | next line                                  |
-| =C-x C-a C-s= | step into                                  |
-| =C-x C-a C-f= | finish the function                        |
-| =C-x C-a C-r= | continue                                   |
-| =C-x C-a C-p= | print the expression at point              |
-| hover         | a variable's value                         |
+| =F9=          | break here, or clear it (gdb); break here (pdb, jdb, ...) |
+| =C-u F9=      | clear the breakpoint here                                 |
+| =C-x C-a C-b= | break here (in gdb also: click the fringe)                |
+| =C-x C-a C-d= | delete the breakpoint here                                |
+| =C-x C-a C-n= | next line                                                 |
+| =C-x C-a C-s= | step into                                                 |
+| =C-x C-a C-f= | finish the function                                       |
+| =C-x C-a C-r= | continue                                                  |
+| =C-x C-a C-p= | print the expression at point                             |
+| hover         | a variable's value                                        |
 
 Type in the debugger's buffer (=*gud-...*=) for anything else: run, print
 x, bt; quit ends it, and gdb puts your windows back. System libraries get
@@ -582,6 +590,7 @@ demand:
 | =M-/=                 | complete at point                                                       |
 | =C-u M-/=             | next backend: DeepSeek on DeepInfra -> MiMo on Ollama (local) -> hippie |
 | =TAB= / =M-a= / =M-w= | accept it / a line / a word                                             |
+| =M-n= / =M-p=         | next / previous suggestion                                              |
 | =M-e=                 | dismiss                                                                 |
 
 * SLIME
@@ -744,14 +753,15 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 
 * Keybinds
 
-| =C-c i=      | edit init.el                                            |
-| =F5=         | compile (in GDScript: run the Godot project)            |
-| =F6=         | indentation: house style or Emacs's defaults            |
-| =F7=         | debug: dape, else the plain debugger (=C-u F7=: plain)  |
-| =F8=         | theme: dark (ef-dream) or light (ef-reverie)            |
-| =F9=         | breakpoint on this line, for the debugger in play       |
-| =C-<return>= | shell in current dir (better-shell-lite)                |
-| =C-c p=      | project prefix (project.el's =C-x p=, plus =C-c p s g=) |
+| =C-c i=      | edit init.el                                             |
+| =F5=         | compile (in GDScript: run the Godot project)             |
+| =F6=         | indentation: house style or Emacs's defaults             |
+| =F7=         | debug: dape, else the plain debugger (=C-u F7=: plain)   |
+| =F8=         | theme: dark (ef-dream) or light (ef-reverie)             |
+| =F9=         | breakpoint on this line, for the debugger in play        |
+| =F12=        | the emacs-os commander, in a window (=F1=: dropped down) |
+| =C-<return>= | shell in current dir (better-shell-lite)                 |
+| =C-c p=      | project prefix (project.el's =C-x p=, plus =C-c p s g=)  |
 
 ** Window management
 
@@ -759,7 +769,7 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 | =C-2=       | split-window-below                  |
 | =C-3=       | split-window-right                  |
 | =C-0=       | delete-window                       |
-| =C-<tab>=   | other-window / switch-buffer (crux) |
+| =C-x C-o=   | other-window / switch-buffer (crux) |
 | =S-<right>= | enlarge-window-horizontally         |
 | =S-<left>=  | shrink-window-horizontally          |
 | =S-<down>=  | shrink-window-vertically            |
@@ -769,7 +779,7 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 
 | =C-x t p p=           | open a project in a new tab                           |
 | =C-x t 2= / =C-x t 0= | new tab / close it (or + and × with the mouse)        |
-| =C-<next>/<prior>=    | next / previous tab                                   |
+| =C-<next>/<prior>=    | next / previous tab (also =C-<tab>=)                  |
 | =C-S-<next>/<prior>=  | move the tab right / left                             |
 | =C-x t t KEYS=        | run any command in a new tab (=C-x t t C-x g=: Magit) |
 | =C-x t r=             | rename the tab                                        |
