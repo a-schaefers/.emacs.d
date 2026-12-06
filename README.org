@@ -29,7 +29,7 @@ past.
 What it uses instead, and why it's enough:
 
 - *Portable, easy, lazy, convenient.* Nothing to install per language and
-  per project, no servers to keep alive. A new machine needs git and a C
+  per project anymore, no servers to keep alive. A new machine needs git and a C
   compiler.
 - *Exploring a codebase:* Magit, tags and ripgrep are good enough.
 - *Debugging:* if the compiler is good enough for an LSP to report errors
