@@ -97,9 +97,12 @@ tools, the habits, env-manager) is in the owner's global
   server's docs go in eldoc-box, diagnostics on their line (sideline).
 - Debug adapters are the same kind of optional layer (`init-dap`): F7
   starts dape when an adapter for the language is installed
-  (`my/dape-adapters`) and GUD (gdb, rust-gdb, pdb) otherwise; C-u F7
-  is GUD always. Adapters F7 fetches go in `dape-adapter-dir`
-  (`~/.emacs.d/debug-adapters`, untracked).
+  (`my/dape-adapters`), offers to fetch a missing one
+  (`my/dape-fetchers`, into `dape-adapter-dir`,
+  `~/.emacs.d/debug-adapters`, untracked), and otherwise runs the
+  language's plain debugger (`my/debug-plain-debuggers`: GUD's gdb, pdb,
+  jdb, or node inspect, bash -x, ...); C-u F7 is the plain one always. A
+  new language gets a line in each of the three.
 - No lsp-mode, no IDE packages (dap-mode, treemacs, projectile and the
   like). Do not propose them.
 - Tree-sitter is on, built in (`init-code`): `treesit-enabled-modes` t and

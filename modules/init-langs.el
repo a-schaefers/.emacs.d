@@ -72,7 +72,11 @@ For `post-self-insert-hook'."
   :init
   (add-to-list 'treesit-language-source-alist
                '(gdscript "https://github.com/PrestonKnopp/tree-sitter-gdscript"
-                          "v6.1.0")))
+                          "v6.1.0"))
+  :config
+  ;; F7 debugs, as in every language (init-dap); gdscript-mode's own
+  ;; debugger keeps C-c C-d c and is what F7 falls back to.
+  (keymap-unset gdscript-mode-map "<f7>" t))
 
 ;; C#: 4 spaces, as dotnet format: a constructor's : base(...) one level
 ;; in from the constructor.

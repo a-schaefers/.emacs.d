@@ -1,4 +1,4 @@
-;;; init-dap.el --- debug adapters when installed, GUD without -*- lexical-binding: t; no-byte-compile: t; -*-
+;;; init-dap.el --- debug adapters when installed, plain debuggers without -*- lexical-binding: t; no-byte-compile: t; -*-
 
 ;;; Commentary:
 ;;
@@ -6,20 +6,35 @@
 ;; is on the machine, the session is dape's (the Debug Adapter
 ;; Protocol): breakpoints, stepping, locals, watches, the stack and a
 ;; REPL in side windows, and each variable's value inline as you step.
-;; If none is, F7 is GUD as before (init-code): gdb, rust-gdb or pdb.
-;; C-u F7 is GUD always.
+;; If the adapter is missing but can be fetched, F7 offers to fetch it,
+;; into `dape-adapter-dir' (~/.emacs.d/debug-adapters, untracked).  Say
+;; no, or with no adapter at all, F7 is the language's plain debugger
+;; as before: gdb, rust-gdb, pdb, jdb, node inspect, ...  C-u F7 is the
+;; plain debugger always, for those who'd rather not learn a new tool.
 ;;
-;; The adapters looked for, in order (`my/dape-adapters'):
+;; The adapters looked for, in order (`my/dape-adapters'), what F7 can
+;; fetch (`my/dape-fetchers', also M-x my/dape-fetch), and the plain
+;; debugger (`my/debug-plain-debuggers'):
 ;;
-;;   C, C++   gdb 14 or newer (gdb --interpreter=dap), lldb-dap
-;;   Rust     rust-gdb (gdb with Rust's pretty printers), lldb-dap
-;;   Python   debugpy: F7 offers to fetch it (pip, into its own venv in
-;;            `dape-adapter-dir') when no Python here has it
+;;   C, C++      gdb 14+ (gdb --interpreter=dap), lldb-dap       gdb
+;;   Rust        rust-gdb (Rust's pretty printers), lldb-dap     rust-gdb
+;;   Go          delve (fetched: go install), gdb                gdb
+;;   Python      debugpy (fetched: pip, its own venv)            pdb
+;;   JS, TS      js-debug (fetched; TS runs on node itself,      node inspect
+;;               or tsx or ts-node when installed)
+;;   Shell       bash-debug (fetched; bundles bashdb)            bash -x
+;;   Lua         local-lua-debugger (fetched)                    none
+;;   GDScript    the Godot editor's own (F7 offers to open it)   gdscript-mode's
+;;   Ruby        rdbg (fetched: gem install debug)               rdbg console
+;;   C#          netcoredbg (fetched)                            none
+;;   Java        jdtls with java-debug (fetched; then restart    jdb
+;;               jdtls: M-x eglot-reconnect)
+;;   Elixir      ElixirLS's adapter (fetched)                    iex -S mix
 ;;
 ;; F7 fills in the command line and lets you edit it, as F5 does: the
 ;; adapter, the program, how to build it first (make, cc, cargo build),
-;; and to stop at main when no breakpoint is set.  RET runs it, and the
-;; next F7 in the project offers it again.
+;; and to stop at the start when no breakpoint is set.  RET runs it, and
+;; the next F7 in the project offers it again.
 ;;
 ;; Keys, under GUD's prefix: dape's are C-x C-a and a letter, GUD's
 ;; C-x C-a and a control letter, so both work.  repeat-mode: after
@@ -57,19 +72,111 @@
   (defvar dape-adapter-dir)
   (defvar dape--breakpoints)
   (defvar gud-global-map)
+  (defvar eglot-autostart-servers)
+  (declare-function gdscript-godot-open-project-in-editor "gdscript-godot" ())
   (defvar my/dape-adapters
     '(((c-mode c-ts-mode c++-mode c++-ts-mode) gdb lldb-dap)
       ((rust-mode rust-ts-mode) rust-gdb lldb-dap)
-      ((python-mode python-ts-mode) debugpy))
+      ((go-mode go-ts-mode) dlv gdb-go)
+      ((python-mode python-ts-mode) debugpy)
+      ((js-mode js-ts-mode) js-debug-node)
+      ((typescript-mode typescript-ts-mode tsx-ts-mode)
+       js-debug-tsx js-debug-ts-node js-debug-node)
+      ((sh-mode bash-ts-mode) bash-debug)
+      ((lua-mode lua-ts-mode) lua-local)
+      ((gdscript-mode gdscript-ts-mode) godot)
+      ((ruby-mode ruby-ts-mode) rdbg)
+      ((csharp-mode csharp-ts-mode) netcoredbg)
+      ((java-mode java-ts-mode) jdtls)
+      ((elixir-mode elixir-ts-mode) elixir-ls))
     "Debug adapters per language: (MODES CONFIGS...), the first usable used.
 CONFIGS are names in `dape-configs'; one is usable when its adapter is
 installed (its `ensure' passes).")
+  (defvar my/dape-fetchers
+    '((debugpy :configs (debugpy debugpy-module) :needs ("python3")
+               :prompt "Fetch debugpy for dape (pip, into its own venv)"
+               :script "python3 -m venv %1$s && \
+%1$s/bin/python -m pip install --upgrade debugpy")
+      (dlv :configs (dlv) :needs ("go")
+           :prompt "Fetch delve for dape (go install)"
+           :script "GOBIN=%1$s/bin go install \
+github.com/go-delve/delve/cmd/dlv@latest")
+      (js-debug :configs (js-debug-node js-debug-ts-node js-debug-tsx
+                                        js-debug-node-attach js-debug-chrome)
+                :needs ("node" "curl" "tar")
+                :prompt "Fetch js-debug for dape (its GitHub release)"
+                :script "tag=$(curl -fsSLI -o /dev/null -w '%%{url_effective}' \
+https://github.com/microsoft/vscode-js-debug/releases/latest) && \
+tag=${tag##*/} && rm -rf %1$s && mkdir -p %1$s && \
+curl -fsSL https://github.com/microsoft/vscode-js-debug/releases/download/\
+$tag/js-debug-dap-$tag.tar.gz | tar -xz -C %1$s --strip-components=1")
+      (bash-debug :configs (bash-debug) :needs ("node" "curl" "unzip")
+                  :prompt "Fetch bash-debug for dape (Open VSX)"
+                  :open-vsx "rogalmic/bash-debug")
+      (lua-local :configs (lua-local) :needs ("node" "curl" "unzip")
+                 :prompt "Fetch local-lua-debugger for dape (Open VSX)"
+                 :open-vsx "tomblind/local-lua-debugger-vscode")
+      (godot :configs (godot) :needs ("godot")
+             :prompt "Open the Godot editor, for dape to attach to"
+             :command gdscript-godot-open-project-in-editor
+             :then "F7 again once the editor is up"
+             :installed my/dape-godot-running-p)
+      (rdbg :configs (rdbg) :needs ("gem")
+            :prompt "Fetch rdbg for dape (gem install --user-install debug)"
+            :script "gem install --user-install debug"
+            :installed my/dape-rdbg-installed-p)
+      (netcoredbg :configs (netcoredbg) :needs ("dotnet" "curl" "tar")
+                  :prompt "Fetch netcoredbg for dape (its GitHub release)"
+                  :script "rm -rf %1$s && mkdir -p %1$s && curl -fsSL \
+https://github.com/Samsung/netcoredbg/releases/latest/download/\
+netcoredbg-linux-%2$s.tar.gz | tar -xz -C %1$s --strip-components=1")
+      (java-debug :configs (jdtls) :needs ("jdtls" "curl")
+                  :prompt "Fetch java-debug for dape and jdtls (Maven Central)"
+                  :script "mkdir -p %1$s && v=$(curl -fsSL \
+https://repo1.maven.org/maven2/com/microsoft/java/\
+com.microsoft.java.debug.plugin/maven-metadata.xml | \
+sed -n 's:.*<release>\\(.*\\)</release>.*:\\1:p') && \
+curl -fsSL -o %1$s/java-debug.jar https://repo1.maven.org/maven2/com/\
+microsoft/java/com.microsoft.java.debug.plugin/$v/\
+com.microsoft.java.debug.plugin-$v.jar"
+                  :done my/dape-java-debug-register)
+      (elixir-ls :configs (elixir-ls) :needs ("elixir" "curl" "unzip")
+                 :prompt "Fetch ElixirLS for dape (its GitHub release)"
+                 :script "tag=$(curl -fsSLI -o /dev/null -w '%%{url_effective}' \
+https://github.com/elixir-lsp/elixir-ls/releases/latest) && \
+tag=${tag##*/} && curl -fsSL -o %1$s.zip https://github.com/elixir-lsp/\
+elixir-ls/releases/download/$tag/elixir-ls-$tag.zip && rm -rf %1$s && \
+unzip -q %1$s.zip -d %1$s && rm %1$s.zip && chmod +x %1$s/*.sh"))
+    "Debug adapters F7 can fetch: (ID . PLIST), into `dape-adapter-dir'/ID.
+:configs   the configs in `dape-configs' it serves
+:needs     programs that must be on PATH to fetch and run it
+:prompt    what F7 asks, without the question mark
+:script    a shell command line: %1$s is its directory, %2$s the CPU
+           (amd64 or arm64)
+:open-vsx  instead, an extension NAMESPACE/NAME on Open VSX
+:command   instead, a command to run
+:then      what to say once :command ran
+:installed a predicate; by default, its directory exists
+:done      a function to call once fetched")
+  (defvar my/debug-plain-debuggers
+    '(((rust-mode rust-ts-mode) my/rust-gdb "rust-gdb")
+      ((python-mode python-ts-mode) pdb "pdb")
+      ((java-mode java-ts-mode) jdb "jdb")
+      ((js-mode js-ts-mode typescript-mode typescript-ts-mode tsx-ts-mode)
+       my/node-inspect "node inspect")
+      ((sh-mode bash-ts-mode) my/bash-trace "bash -x")
+      ((ruby-mode ruby-ts-mode) my/rdbg-console "the rdbg console")
+      ((elixir-mode elixir-ts-mode) my/iex-mix "iex -S mix")
+      ((gdscript-mode gdscript-ts-mode) gdscript-godot-run-project-debug
+       "gdscript-mode's debugger")
+      ((c-mode c-ts-mode c++-mode c++-ts-mode go-mode go-ts-mode) gdb "gdb"))
+    "Debuggers without an adapter, per language: (MODES COMMAND NAME).")
   (defvar my/dape-commands nil
     "The last F7 command line per project: an alist (ROOT . STRING).")
   (defvar my/debug-prefix-map nil
     "The keymap on C-x C-a: dape's keys, then GUD's.")
-  (defvar my/dape-fetch-declined-flag nil
-    "Non-nil means F7 does not offer to fetch debugpy again this session.")
+  (defvar my/dape-fetch-declined nil
+    "Adapters (ids in `my/dape-fetchers') F7 won't offer again this session.")
 
 ;;;; Which adapter
 
@@ -77,70 +184,173 @@ installed (its `ensure' passes).")
     "Return this buffer's entry in `my/dape-adapters', or nil."
     (seq-find (lambda (entry) (apply #'derived-mode-p (car entry)))
               my/dape-adapters))
-  (defun my/dape-adapter ()
-    "Return the dape config to debug this buffer with, or nil if none is usable."
+  (defun my/dape-usable-p (name)
+    "Return t if the dape config NAME's adapter is installed."
+    (when-let* ((config (alist-get name dape-configs)))
+      (and (dape--config-ensure config) t)))
+  (defun my/dape-plain ()
+    "Return this buffer's entry in `my/debug-plain-debuggers', or nil."
+    (seq-find (lambda (entry) (apply #'derived-mode-p (car entry)))
+              my/debug-plain-debuggers))
+
+;;;; Fetching adapters
+
+  (defun my/dape-fetched (file)
+    "Return FILE in `dape-adapter-dir' if it is executable, else nil."
+    (let ((file (expand-file-name file dape-adapter-dir)))
+      (and (file-executable-p file) file)))
+  (defun my/dape-fetcher-directory (id)
+    "Return the directory the adapter ID is fetched into."
+    (expand-file-name (symbol-name id) dape-adapter-dir))
+  (defun my/dape-fetcher-for (name)
+    "Return the entry of `my/dape-fetchers' serving the config NAME, or nil."
+    (seq-find (lambda (fetcher) (memq name (plist-get (cdr fetcher) :configs)))
+              my/dape-fetchers))
+  (defun my/dape-fetcher-installed-p (fetcher)
+    "Return t if FETCHER's adapter is already there."
+    (let ((installed (plist-get (cdr fetcher) :installed)))
+      (if installed
+          (and (funcall installed) t)
+        (file-directory-p (my/dape-fetcher-directory (car fetcher))))))
+  (defun my/dape-fetcher-ready-p (fetcher)
+    "Return t if FETCHER can run here: what it needs is on PATH."
+    (seq-every-p #'executable-find (plist-get (cdr fetcher) :needs)))
+  (defun my/dape-fetch-script (fetcher)
+    "Return the shell command line that fetches FETCHER's adapter."
+    (let ((dir (shell-quote-argument
+                (my/dape-fetcher-directory (car fetcher))))
+          (open-vsx (plist-get (cdr fetcher) :open-vsx)))
+      (format (or (plist-get (cdr fetcher) :script)
+                  (concat "url=$(curl -fsSL https://open-vsx.org/api/"
+                          open-vsx " | node -pe 'JSON.parse(require(\"fs\")"
+                          ".readFileSync(0)).files.download') && "
+                          "curl -fsSL -o %1$s.vsix \"$url\" && rm -rf %1$s && "
+                          "unzip -q %1$s.vsix -d %1$s && rm %1$s.vsix"))
+              dir
+              (if (string-prefix-p "aarch64" system-configuration)
+                  "arm64"
+                "amd64"))))
+  (defun my/dape-fetch (id)
+    "Fetch the debug adapter ID (see `my/dape-fetchers') for dape.
+It goes in `dape-adapter-dir', away from the system and the projects."
+    (interactive
+     (list (intern (completing-read
+                    "Fetch debug adapter: "
+                    (mapcar (lambda (fetcher) (symbol-name (car fetcher)))
+                            my/dape-fetchers)
+                    nil t))))
     (require 'dape)
-    (seq-find (lambda (name)
-                (when-let* ((config (alist-get name dape-configs)))
-                  (dape--config-ensure config)))
-              (cdr (my/dape-language))))
+    (let* ((fetcher (assq id my/dape-fetchers))
+           (plist (cdr fetcher))
+           (missing (seq-remove #'executable-find (plist-get plist :needs))))
+      (cond
+       (missing
+        (user-error "Fetching %s needs %s on PATH" id
+                    (mapconcat #'identity missing ", ")))
+       ((plist-get plist :command)
+        (call-interactively (plist-get plist :command))
+        (when-let* ((then (plist-get plist :then)))
+          (message "%s" then)))
+       (t
+        (make-directory dape-adapter-dir t)
+        (let* ((default-directory (expand-file-name "~/"))
+               (name (format "*fetch %s*" id))
+               (buffer (compilation-start (my/dape-fetch-script fetcher) nil
+                                          (lambda (_mode) name))))
+          (with-current-buffer buffer
+            (add-hook 'compilation-finish-functions
+                      (lambda (buffer status)
+                        (if (not (string-prefix-p "finished" status))
+                            (message "Fetching %s failed (see %s)" id name)
+                          (quit-windows-on buffer t)
+                          (when-let* ((done (plist-get plist :done)))
+                            (funcall done))
+                          (message "%s fetched: F7 debugs with dape" id)))
+                      nil t)))))))
+  (defun my/dape-otherwise (name)
+    "Return what F7 debugs with if the config NAME is out, to tell the user."
+    (let ((next (seq-find #'my/dape-usable-p
+                          (cdr (memq name (cdr (my/dape-language)))))))
+      (cond (next (format "dape with %s" next))
+            ((nth 2 (my/dape-plain)))
+            (t "no debugger"))))
+  (defun my/dape-offer-fetch (name)
+    "Offer to fetch the adapter of config NAME; return t if fetching.
+Only when it is missing, can be fetched here, and wasn't declined this
+session: a no means the next adapter, or the plain debugger."
+    (when-let* ((fetcher (my/dape-fetcher-for name))
+                ((not (memq (car fetcher) my/dape-fetch-declined)))
+                ((not (my/dape-fetcher-installed-p fetcher)))
+                ((my/dape-fetcher-ready-p fetcher)))
+      (if (y-or-n-p (format "%s? (no: %s) "
+                            (plist-get (cdr fetcher) :prompt)
+                            (my/dape-otherwise name)))
+          (progn (my/dape-fetch (car fetcher)) t)
+        (push (car fetcher) my/dape-fetch-declined)
+        nil)))
+  (defun my/dape-choose ()
+    "Return the dape config to debug this buffer with, or `fetching'.
+The first usable config of its language wins; on the way, F7 offers
+to fetch a missing adapter (`fetching' if it does).  nil means none."
+    (require 'dape)
+    (catch 'done
+      (dolist (name (cdr (my/dape-language)))
+        (cond ((my/dape-usable-p name) (throw 'done name))
+              ((my/dape-offer-fetch name) (throw 'done 'fetching))))))
 
-;;;; Python: debugpy, fetched if need be
+;;;; Where the fetched adapters are
 
-  (defun my/dape-debugpy-directory ()
-    "Return the directory of the debugpy that F7 fetches."
-    (expand-file-name "debugpy" dape-adapter-dir))
   (defun my/dape-debugpy-python ()
     "Return the Python that runs debugpy: the fetched one, else python3."
-    (let ((fetched (expand-file-name "bin/python" (my/dape-debugpy-directory))))
-      (if (file-executable-p fetched)
-          fetched
-        (or (executable-find "python3") "python"))))
-  (defun my/dape-project-python ()
-    "Return the Python to run the program with: the project's venv's, else python3."
-    (let ((root (dape-command-cwd)))
-      (or (seq-find #'file-executable-p
-                    (mapcar (lambda (venv)
-                              (expand-file-name (concat venv "/bin/python") root))
-                            '(".venv" "venv")))
-          (executable-find "python3")
-          "python")))
-  (defun my/dape-fetch-debugpy ()
-    "Fetch debugpy, Python's debug adapter, for dape.
-pip installs it in a virtual environment of its own in
-`dape-adapter-dir', away from the system's Python and the projects'."
-    (interactive)
-    (require 'dape)
-    (let* ((python (or (executable-find "python3")
-                       (user-error "No python3 on PATH")))
-           (venv (my/dape-debugpy-directory))
-           (default-directory (expand-file-name "~/"))
-           (buffer (compilation-start
-                    (format "%s -m venv %s && %s -m pip install --upgrade debugpy"
-                            (shell-quote-argument python)
-                            (shell-quote-argument venv)
-                            (shell-quote-argument
-                             (expand-file-name "bin/python" venv)))
-                    nil (lambda (_mode) "*fetch debugpy*"))))
-      (with-current-buffer buffer
-        (add-hook 'compilation-finish-functions
-                  (lambda (_buffer status)
-                    (message (if (string-prefix-p "finished" status)
-                                 "debugpy fetched: F7 debugs Python with dape"
-                               "Fetching debugpy failed (see *fetch debugpy*)")))
-                  nil t))))
-  (defun my/dape-offer-fetch ()
-    "Offer to fetch debugpy where Python has none; return t if fetching.
-Asked once a session: a no means pdb from then on."
-    (when (and (derived-mode-p 'python-mode 'python-ts-mode)
-               (not my/dape-fetch-declined-flag)
-               (executable-find "python3"))
-      (if (y-or-n-p (format "No debugpy for dape: fetch it with pip into %s? \
-(no: pdb) "
-                            (abbreviate-file-name (my/dape-debugpy-directory))))
-          (progn (my/dape-fetch-debugpy) t)
-        (setq my/dape-fetch-declined-flag t)
-        nil)))
+    (or (my/dape-fetched "debugpy/bin/python")
+        (executable-find "python3")
+        "python"))
+  (defun my/dape-dlv ()
+    "Return the delve to run: the fetched one, else dlv on PATH."
+    (or (my/dape-fetched "dlv/bin/dlv") "dlv"))
+  (defun my/dape-netcoredbg ()
+    "Return the netcoredbg to run: the fetched one, else netcoredbg on PATH."
+    (or (my/dape-fetched "netcoredbg/netcoredbg") "netcoredbg"))
+  (defun my/dape-rdbg ()
+    "Return the rdbg to run: on PATH, else in the user's gem directory."
+    (or (executable-find "rdbg")
+        (when (executable-find "ruby")
+          (let ((file (expand-file-name
+                       "bin/rdbg"
+                       (shell-command-to-string
+                        "ruby -e 'print Gem.user_dir'"))))
+            (and (file-executable-p file) file)))
+        "rdbg"))
+  (defun my/dape-lua ()
+    "Return the Lua for local-lua-debugger: the newest it supports, 5.4 down.
+Its debugger assigns to loop variables, which Lua 5.5 made constant."
+    (or (seq-some #'executable-find
+                  '("lua5.4" "lua54" "lua5.3" "lua53" "lua5.2" "lua5.1"
+                    "lua51" "luajit"))
+        "lua"))
+  (defun my/dape-rdbg-installed-p ()
+    "Return t if rdbg is installed."
+    (not (equal (my/dape-rdbg) "rdbg")))
+  (defun my/dape-elixir-ls ()
+    "Return the fetched ElixirLS debug adapter."
+    (expand-file-name "elixir-ls/debug_adapter.sh" dape-adapter-dir))
+  (defun my/dape-godot-running-p ()
+    "Return t if a Godot editor's debug adapter listens on port 6006."
+    (condition-case nil
+        (progn (delete-process
+                (make-network-process :name "godot-probe" :host "127.0.0.1"
+                                      :service 6006 :noquery t))
+               t)
+      (error nil)))
+  (defun my/dape-java-debug-register ()
+    "Make jdtls load the fetched java-debug, which dape's jdtls config uses.
+A jdtls already running needs a restart (\\[eglot-reconnect])."
+    (let ((jar (expand-file-name "java-debug/java-debug.jar" dape-adapter-dir)))
+      (when (and (file-exists-p jar) (boundp 'eglot-autostart-servers))
+        (setf (alist-get '(java-ts-mode java-mode) eglot-autostart-servers
+                         nil nil #'equal)
+              (list (list "jdtls" :initializationOptions
+                          (list :bundles (vector jar))))))))
 
 ;;;; The command line F7 offers
 
@@ -175,10 +385,20 @@ file of this one's language in its directory, compiled with -g -O0."
     "Return the Cargo package's debug binary, for dape."
     (or (my/cargo-binary (my/dape-cargo-root))
         (user-error "No binary target in this Cargo package")))
+  (defun my/dape-project-python ()
+    "Return the Python to run the program: the project's venv's, else python3."
+    (let ((root (dape-command-cwd)))
+      (or (seq-find #'file-executable-p
+                    (mapcar (lambda (venv)
+                              (expand-file-name (concat venv "/bin/python") root))
+                            '(".venv" "venv")))
+          (executable-find "python3")
+          "python")))
   (defun my/dape-options (name)
     "Return the options F7 offers for the dape config NAME in this buffer.
 Each stops at the start of the program when no breakpoint is set (on a
-line or a function; exception filters do not count)."
+line or a function; exception filters do not count).  Configs not
+named here run with dape's defaults."
     (let ((stop (not (seq-some (lambda (breakpoint)
                                  (or (dape--source-breakpoint-p breakpoint)
                                      (dape--function-breakpoint-p breakpoint)))
@@ -194,9 +414,15 @@ line or a function; exception filters do not count)."
         ('rust-gdb (list :program (my/dape-cargo-binary)
                          'compile "cargo build"
                          :stopAtBeginningOfMainSubprogram stop))
+        ('gdb-go (list :stopAtBeginningOfMainSubprogram stop))
         ('debugpy (list :program (dape-buffer-default)
                         :python (my/dape-project-python)
-                        :stopOnEntry stop)))))
+                        :stopOnEntry stop))
+        ((or 'js-debug-node 'js-debug-ts-node 'js-debug-tsx)
+         (list :program (dape-buffer-default) :stopOnEntry stop))
+        ('lua-local (list :stopOnEntry stop))
+        ('netcoredbg (list :stopAtEntry stop))
+        ('elixir-ls (list :stopOnEntry stop)))))
   (defun my/dape-remembered (name)
     "Return the last F7 command for config NAME in this project, as dape's.
 The value is (NAME . OPTIONS), for `dape-command'; nil if there is none."
@@ -207,7 +433,8 @@ The value is (NAME . OPTIONS), for `dape-command'; nil if there is none."
                 ((cl-evenp (length (cdr form)))))
       form))
   (defun my/dape-compile-done (buffer)
-    "Close the build BUFFER that succeeded, and its window, for `dape-compile-hook'."
+    "Close the build BUFFER that succeeded, window and all.
+For `dape-compile-hook'."
     (quit-windows-on buffer t))
   (defun my/dape-start (name)
     "Start dape with config NAME, its command line filled in to edit."
@@ -219,35 +446,65 @@ The value is (NAME . OPTIONS), for `dape-command'; nil if there is none."
         (setf (alist-get root my/dape-commands nil nil #'equal)
               (car dape-history)))))
 
-;;;; GUD, without an adapter
+;;;; Without an adapter: the plain debuggers
 
-  (defun my/gud-start ()
-    "Debug this buffer's program in GUD: gdb, rust-gdb or pdb."
-    (cond ((derived-mode-p 'rust-mode 'rust-ts-mode)
-           (call-interactively #'my/rust-gdb))
-          ((derived-mode-p 'python-mode 'python-ts-mode)
-           (call-interactively #'pdb))
-          (t (call-interactively #'gdb))))
-  (defun my/debug (&optional gud)
+  (defun my/debug-comint (name command)
+    "Run COMMAND, a shell command line, in a comint buffer *NAME*."
+    (let ((args (split-string-shell-command command)))
+      (pop-to-buffer
+       (apply #'make-comint-in-buffer name nil (car args) nil (cdr args)))))
+  (defun my/debug-file ()
+    "Return this buffer's file, relative to its directory, for a command line."
+    (shell-quote-argument (file-name-nondirectory buffer-file-name)))
+  (defun my/node-inspect (command)
+    "Debug a JavaScript or TypeScript file with COMMAND, node's own debugger."
+    (interactive (list (read-shell-command "Run node inspect (like this): "
+                                           (concat "node inspect "
+                                                   (my/debug-file)))))
+    (my/debug-comint "node inspect" command))
+  (defun my/bash-trace (command)
+    "Trace a shell script with COMMAND, each line shown as it runs."
+    (interactive (list (read-shell-command "Trace (like this): "
+                                           (concat "bash -x " (my/debug-file)))))
+    (compile command t))
+  (defun my/rdbg-console (command)
+    "Debug a Ruby file with COMMAND, the rdbg console."
+    (interactive (list (read-shell-command "Run rdbg (like this): "
+                                           (concat "rdbg " (my/debug-file)))))
+    (my/debug-comint "rdbg" command))
+  (defun my/iex-mix (command)
+    "Run the Mix project under COMMAND, IEx, where IEx.break! breaks."
+    (interactive (list (read-shell-command "Run IEx (like this): "
+                                           "iex -S mix")))
+    (let ((default-directory (if-let* ((project (project-current)))
+                                 (project-root project)
+                               default-directory)))
+      (my/debug-comint "iex" command)))
+  (defun my/debug-plain-start ()
+    "Debug this buffer's program in its language's plain debugger."
+    (if-let* ((entry (my/dape-plain)))
+        (call-interactively (nth 1 entry))
+      (user-error "No debugger for %s without an adapter%s" major-mode
+                  (if (my/dape-language)
+                      " (M-x my/dape-fetch fetches one)"
+                    ""))))
+  (defun my/debug (&optional plain)
     "Debug this buffer's program: in dape when an adapter is installed.
-Without one, or with GUD (\\[universal-argument]), in GUD: gdb, rust-gdb
-or pdb.  Where Python has no debugpy, offer to fetch it first."
+Offer to fetch a missing adapter first.  Without one, or with PLAIN
+\(\\[universal-argument]), in the language's plain debugger: gdb,
+rust-gdb, pdb, jdb, node inspect, ..."
     (interactive "P")
-    (let ((name (and (not gud) (my/dape-language) (my/dape-adapter)))
+    (let ((name (and (not plain) (my/dape-language) (my/dape-choose)))
           (mode major-mode)
           (names (cdr (my/dape-language))))
       (cond
+       ((eq name 'fetching))
        (name (my/dape-start name))
-       ((and (not gud) (my/dape-offer-fetch)))
        (t
-        (my/gud-start)
-        (unless gud
-          (message "Debugging in GUD: no debug adapter here for %s%s"
-                   mode
-                   (if names
-                       (format " (dape looks for %s)"
-                               (mapconcat #'symbol-name names ", "))
-                     "")))))))
+        (my/debug-plain-start)
+        (when (and names (not plain))
+          (message "No debug adapter here for %s (dape looks for %s)"
+                   mode (mapconcat #'symbol-name names ", ")))))))
   :bind ("<f7>" . my/debug)
   :config
   ;; GUD and dape both take C-x C-a, and the last loaded wins: bind it
@@ -275,12 +532,51 @@ or pdb.  Where Python has no debugpy, offer to fetch it first."
           :program my/dape-cargo-binary
           :args []
           :stopAtBeginningOfMainSubprogram nil))
-  ;; debugpy from the fetched copy when there is one.
-  (dolist (name '(debugpy debugpy-module))
-    (when-let* ((config (alist-get name dape-configs)))
-      (setf (alist-get name dape-configs)
-            (plist-put (copy-sequence config)
-                       'command #'my/dape-debugpy-python)))))
+  ;; Lua through local-lua-debugger, on the newest Lua it supports.
+  (let ((dir (expand-file-name "lua-local/extension" dape-adapter-dir)))
+    (setf (alist-get 'lua-local dape-configs)
+          `(modes (lua-mode lua-ts-mode)
+            ensure ,(lambda (config)
+                      (dape-ensure-command config)
+                      (unless (file-exists-p (car (plist-get config 'command-args)))
+                        (user-error "local-lua-debugger is not fetched")))
+            command "node"
+            command-args (,(expand-file-name "extension/debugAdapter.js" dir))
+            :type "lua-local"
+            :request "launch"
+            :cwd dape-cwd
+            :program (:lua my/dape-lua :file dape-buffer-default)
+            :extensionPath ,dir
+            :stopOnEntry nil)))
+  ;; Elixir through ElixirLS's adapter, running the Mix project.
+  (setf (alist-get 'elixir-ls dape-configs)
+        '(modes (elixir-mode elixir-ts-mode)
+          ensure dape-ensure-command
+          command my/dape-elixir-ls
+          command-cwd dape-command-cwd
+          :type "mix_task"
+          :request "launch"
+          :task "run"
+          :taskArgs []
+          :projectDir dape-command-cwd
+          :stopOnEntry nil))
+  ;; Godot's adapter is the editor: usable only while it runs.
+  (when-let* ((config (alist-get 'godot dape-configs)))
+    (setf (alist-get 'godot dape-configs)
+          (plist-put (copy-sequence config) 'ensure
+                     (lambda (_config)
+                       (unless (my/dape-godot-running-p)
+                         (user-error "The Godot editor is not running"))))))
+  ;; Fetched copies first, when there are.
+  (dolist (pair '((debugpy . my/dape-debugpy-python)
+                  (debugpy-module . my/dape-debugpy-python)
+                  (dlv . my/dape-dlv)
+                  (netcoredbg . my/dape-netcoredbg)
+                  (rdbg . my/dape-rdbg)))
+    (when-let* ((config (alist-get (car pair) dape-configs)))
+      (setf (alist-get (car pair) dape-configs)
+            (plist-put (copy-sequence config) 'command (cdr pair)))))
+  (my/dape-java-debug-register))
 
 (provide 'init-dap)
 

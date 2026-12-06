@@ -81,9 +81,10 @@ dape), on one condition: used when they're on the machine, never needed.
   bash-language-server and a dozen more languages, several servers tried
   for most), Eglot starts. Nothing to set up per project, and a server
   installed while Emacs runs serves the next file. =F7= debugs the same
-  way: gdb's own adapter for C, C++ and Rust, debugpy for Python (fetched
-  on the first =F7= if you say yes), and plain gdb, rust-gdb or pdb when
-  there is none.
+  way, in every language here: a debug adapter when one is installed,
+  and the first =F7= offers to fetch a missing one (delve, debugpy,
+  js-debug, bash-debug, ...); say no, or press =C-u F7=, and you get the
+  plain debugger you know: gdb, pdb, jdb, =node inspect=.
 - *Nothing breaks when it isn't.* The same keys fall back to what works
   anywhere: tags for definitions, ripgrep for references, the language's
   own manual for docs, a query-replace across the project to rename, the
@@ -105,8 +106,9 @@ What else it leans on:
   through =F5= with its errors linked into the code. When it takes
   stepping, =F7= builds the program and opens a modern debugger: locals,
   the stack, watches and a REPL in side windows, each value inline as you
-  step. That's dape over the Debug Adapter Protocol when an adapter is
-  installed, and GUD's gdb, rust-gdb or pdb when not. And am I going to
+  step. That's dape over the Debug Adapter Protocol, in every language
+  here, its adapter fetched on the first =F7= if you say yes; and the
+  plain gdb, pdb, jdb or =node inspect= for whoever would rather not. And am I going to
   step through it myself? Not unless I want to: an agent does it right in
   front of me over MCP, setting the breakpoints, stepping, reading the
   locals and fixing the code, while I watch, or go get another cup of
@@ -166,7 +168,7 @@ Modules, loaded in this order by =boot=:
 | web        | JSON, YAML, JavaScript, TypeScript, HTML, CSS: as Prettier indents them |
 | langs      | GDScript, C#, Java, Clojure, shell, Docker, Terraform, Ruby, Elixir     |
 | lsp        | language servers and linters when installed, the same keys without      |
-| dap        | =F7=: dape when a debug adapter is installed, GUD without               |
+| dap        | =F7=: dape when an adapter is installed or fetched, plain without       |
 | lisp       | slime, paredit, crux                                                    |
 | comms      | wanderlust, rcirc                                                       |
 | media      | emms, jellyfin, elcava, embr                                            |
@@ -289,13 +291,13 @@ and what each connection may say, is decided before the agent gets in:
 The same keys whether a language server runs or not; with one, they ask
 it.
 
-| highlighting | tree-sitter, built into Emacs: every language with a tree-sitter mode uses it (Rust, Go, TypeScript, C, ...)                                                            |
-| indenting    | tree-sitter too, tuned per language to its own style (below)                                                                                                            |
-| writing      | the emacs-os commander (the AI writes the code); the server's completion as you type; minuet for completion at point, on demand                                         |
-| navigating   | the server, else ctags, for definitions (=M-.= =M-,= =M-?=); consult and ripgrep to find files and search them                                                          |
-| checking     | the server's diagnostics, else a linter's, on their line as you type                                                                                                    |
-| reviewing    | Magit, and ediff when it takes two files side by side                                                                                                                   |
-| debugging    | mostly the compilers and interpreters themselves, through =F5=: their errors link straight into the code; =F7= to step: dape with an adapter, else gdb, rust-gdb or pdb |
+| highlighting | tree-sitter, built into Emacs: every language with a tree-sitter mode uses it (Rust, Go, TypeScript, C, ...)                                                                   |
+| indenting    | tree-sitter too, tuned per language to its own style (below)                                                                                                                   |
+| writing      | the emacs-os commander (the AI writes the code); the server's completion as you type; minuet for completion at point, on demand                                                |
+| navigating   | the server, else ctags, for definitions (=M-.= =M-,= =M-?=); consult and ripgrep to find files and search them                                                                 |
+| checking     | the server's diagnostics, else a linter's, on their line as you type                                                                                                           |
+| reviewing    | Magit, and ediff when it takes two files side by side                                                                                                                          |
+| debugging    | mostly the compilers and interpreters themselves, through =F5=: their errors link straight into the code; =F7= to step: dape with an adapter, else gdb, pdb, jdb, node inspect |
 
 Lisp has more: the REPL is the IDE ([[*SLIME][SLIME]], below).
 
@@ -475,20 +477,41 @@ directories you list in =trusted-content= (in =~/.personal.el=, see
 
 ** Debug
 
-=F7= debugs this buffer's program. With a debug adapter for its language
-on the machine, that's [[https://github.com/svaante/dape][dape]] (the Debug Adapter Protocol, the debuggers'
-LSP): breakpoints, stepping, locals, watches, the stack and a REPL in side
-windows, each variable's value inline as you step. Without one, it's GUD,
-as below. =C-u F7= is GUD always.
+=F7= debugs this buffer's program, in dape when its language has a debug
+adapter on the machine: [[https://github.com/svaante/dape][dape]] speaks the Debug Adapter Protocol (the
+debuggers' LSP), with breakpoints, stepping, locals, watches, the stack
+and a REPL in side windows, each variable's value inline as you step.
 
-| C, C++ | gdb 14 or newer (its own adapter, =gdb --interpreter=dap=), else lldb-dap                            |
-| Rust   | rust-gdb (gdb with Rust's pretty printers: a =Vec= shows ={1, 2, 3}=), else lldb-dap                 |
-| Python | debugpy: the first =F7= offers to fetch it with pip into its own venv in =~/.emacs.d/debug-adapters= |
+A missing adapter is a question, not an error: the first =F7= offers to
+fetch it, into =~/.emacs.d/debug-adapters= (away from the system and the
+project; =M-x my/dape-fetch= fetches one any time). Say no, or with
+nothing to fetch, =F7= is the language's plain debugger, as before;
+=C-u F7= is the plain one always. Nobody has to learn a new tool.
+
+| Language | Adapter (fetched: how)                                                          | Plain debugger           |
+|----------+---------------------------------------------------------------------------------+--------------------------|
+| C, C++   | gdb 14+ (its own adapter, =gdb --interpreter=dap=), else lldb-dap               | gdb (GUD)                |
+| Rust     | rust-gdb (gdb with Rust's pretty printers: a =Vec= shows ={1, 2, 3}=), lldb-dap | rust-gdb (GUD)           |
+| Go       | delve (=go install=), else gdb                                                  | gdb (GUD)                |
+| Python   | debugpy (pip, its own venv)                                                     | pdb (GUD)                |
+| JS, TS   | js-debug (its release); TS runs on node itself, or tsx, ts-node                 | =node inspect=           |
+| Shell    | bash-debug (Open VSX; bundles bashdb)                                           | =bash -x=                |
+| Lua      | local-lua-debugger (Open VSX), on Lua 5.4 or older                              | none                     |
+| GDScript | the Godot editor's own (=F7= offers to open the editor)                         | gdscript-mode's debugger |
+| Ruby     | rdbg (=gem install --user-install debug=)                                       | the rdbg console         |
+| C#       | netcoredbg (its release)                                                        | none                     |
+| Java     | jdtls with java-debug (Maven Central; then =M-x eglot-reconnect=)               | jdb (GUD)                |
+| Elixir   | ElixirLS's adapter (its release)                                                | =iex -S mix=             |
+
+C through GDScript were run here; Ruby, C#, Java and Elixir fetch and
+start the same way, untried for want of the runtimes on this machine.
 
 =F7= fills in the command line and lets you edit it, as =F5= does: the
 adapter, the program, how to build it first (=make= when there's a
 Makefile, else =cc -g -O0= on the directory's sources; =cargo build=), and
-to stop at main when no breakpoint is set. =RET= builds and runs it; a
+to stop at the start when no breakpoint is set (Go and the shell excepted:
+delve's start is the runtime, and bashdb always stops on the first line).
+=RET= builds and runs it; a
 build that succeeds closes its window, one that fails stays. The next =F7=
 in the project offers the same line again.
 
@@ -505,13 +528,14 @@ in the project offers the same line again.
 dape's keys are =C-x C-a= and a letter, GUD's =C-x C-a= and a control
 letter, so both sets work at once. They repeat: after =C-x C-a n=, a bare
 =n= steps again, =s= steps in, =c= continues, until any other key.
-Python's evaluate takes Python; gdb's takes gdb commands, so print with
-=p r->len=, while a watch or the hover takes the plain expression. More
-adapters (codelldb, delve, js-debug, ...) are in dape's =dape-configs=:
-=M-x dape= runs any of them.
+Evaluate takes the language's own expressions, with two exceptions:
+gdb's takes gdb commands, so print with =p r->len= (a watch or the hover
+takes the plain expression), and bashdb's takes a variable's bare name,
+=total=, not =$total=. More adapters (codelldb, cpptools, ...) are in
+dape's =dape-configs=: =M-x dape= runs any of them.
 
-Without an adapter, GUD, the built-in debugger front end; the same keys
-for all.
+The plain debuggers for C, C++, Rust, Go, Python and Java are GUD, the
+built-in debugger front end; the same keys for all.
 
 | =M-x gdb=         | C and C++: build with =gcc -g -O0=, then ~gdb -i=mi ./prog~ opens source, locals, stack, breakpoints and the program's I/O in one layout, at main |
 | =M-x my/rust-gdb= | Rust: cargo build, then rust-gdb (gdb with Rust's pretty printers: a String shows "hello"), with the Cargo binary filled in                       |
@@ -712,7 +736,7 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 | =C-c i=      | edit init.el                                            |
 | =F5=         | compile                                                 |
 | =F6=         | indentation: house style or Emacs's defaults            |
-| =F7=         | debug: dape, or GUD without an adapter (=C-u F7=: GUD)  |
+| =F7=         | debug: dape, else the plain debugger (=C-u F7=: plain)  |
 | =F8=         | theme: dark (ef-dream) or light (ef-reverie)            |
 | =C-<return>= | shell in current dir (better-shell-lite)                |
 | =C-c p=      | project prefix (project.el's =C-x p=, plus =C-c p s g=) |
