@@ -3,7 +3,7 @@
 ;;; Commentary:
 ;;
 ;; Common Lisp through SLIME, structural editing with paredit, and crux for
-;; ten years of muscle memory.  README.md has the same cheat sheet, longer.
+;; ten years of muscle memory.  README.org has the same cheat sheet, longer.
 
 ;;; Code:
 

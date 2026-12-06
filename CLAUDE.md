@@ -7,7 +7,7 @@ repository is public.
 
 A personal Emacs 31 configuration: Emacs as a Lisp machine. The AI writes the
 code, the owner reviews it in Magit, and the AI drives the running Emacs over
-MCP (emacs-os-mcp). `README.md` states the philosophy; read it.
+MCP (emacs-os-mcp). `README.org` states the philosophy; read it.
 
 Layout:
 

@@ -3,7 +3,7 @@
 ;;; Commentary:
 ;;
 ;; The module manifest: modules/NAME.el, loaded in order.  A module that
-;; fails is logged and skipped so the rest still boots.  See README.md.
+;; fails is logged and skipped so the rest still boots.  See README.org.
 
 ;;; Code:
 

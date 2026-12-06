@@ -5,8 +5,8 @@
 ;; Working on code without a language server: tree-sitter highlights and
 ;; indents, F5 compiles or runs with links from the errors into the code,
 ;; tags jump to definitions, GUD drives gdb, rust-gdb and pdb, and code is
-;; saved clean.  README.md's
-;; NAVIGATING CODE section is the user's guide.
+;; saved clean.  README.org's
+;; "Navigating code" section is the user's guide.
 
 ;;; Code:
 
