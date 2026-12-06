@@ -1,11 +1,9 @@
 #+TITLE: .emacs.d
 #+STARTUP: overview
 
-#+BEGIN_EXPORT html
-<video src="https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec" controls muted width="100%"></video>
-#+END_EXPORT
+[[https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec][https://github.com/user-attachments/assets/c2482042-abe0-4584-bb7e-ff5a1a88548a#.gif]]
 
-[[https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec][The tour (2:23)]]: Claude drives this Emacs as a Lisp machine over
+[[https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec][The tour (2:23, with sound)]]: Claude drives this Emacs as a Lisp machine over
 [[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]] and gives a full tour of what it can do: the manual, Rust
 with rust-analyzer, a real bug found and fixed in the dape debugger, a
 terminal, music, a movie and a web browser, all inside Emacs.
