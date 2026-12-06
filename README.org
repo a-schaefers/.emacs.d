@@ -1,7 +1,14 @@
 #+TITLE: .emacs.d
 #+STARTUP: overview
 
-[[file:screenshots/commander.png]]
+#+BEGIN_EXPORT html
+<video src="https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec" controls muted width="100%"></video>
+#+END_EXPORT
+
+[[https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec][The tour (2:23)]]: Claude drives this Emacs as a Lisp machine over
+[[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]] and gives a full tour of what it can do: the manual, Rust
+with rust-analyzer, a real bug found and fixed in the dape debugger, a
+terminal, music, a movie and a web browser, all inside Emacs.
 
 *Emacs as a Lisp machine.*
 
@@ -75,7 +82,6 @@ The chapters, in the order to read them:
     - [[#the-same-keys-everywhere][The same keys everywhere]]
     - [[#built-to-last][Built to last]]
   - [[#highlighted-features][Highlighted features]]
-  - [[#screenshots][Screenshots]]
   - [[#who-can-benefit-from-this][Who can benefit from this]]
   - [[#update-and-rollback][Update and rollback]]
     - [[#update-the-configuration][Update the configuration]]
@@ -729,13 +735,6 @@ repository, so a clone is yours.
   package's own file, the rest in =~/.personal.el=.
 - *Emacs is where you live:* mail, IRC, music, video and the web, all within
   the AI's reach.
-
-** Screenshots
-[[file:screenshots/commander.png]]
-/The emacs-os commander, the startup buffer./
-
-*Note*: the configuration moves quickly, and the screenshots may lag behind
-it.
 
 ** Who can benefit from this
 - *Developers who review more code than they type.* Agents write most of the
