@@ -16,6 +16,45 @@
 - Everything is =use-package= wrapped and deferred.
 - Emacs is where I live: mail, IRC, music, video and the web.
 
+* Why no LSP
+
+This config admits that coding changed for good. Most of the code is
+written by agentic coders now, and my days go to other things: company
+goals, getting a product to market, ideas, architecture, and finding the
+bottlenecks that still need automating. So reviewing code comes first, and
+the IDE stack built around typing it by hand doesn't earn its keep any more.
+From where this config stands, LSP and linters are a way to get stuck in the
+past.
+
+What it uses instead, and why it's enough:
+
+- *Portable, easy, lazy, convenient.* Nothing to install per language and
+  per project, no servers to keep alive. A new machine needs git and a C
+  compiler.
+- *Exploring a codebase:* tags and ripgrep are good enough.
+- *Debugging:* if the compiler is good enough for an LSP to report errors
+  from, it's good enough for me, through =F5= with its errors linked into the
+  code; plus plain gdb, rust-gdb or pdb breakpoints when it takes stepping.
+- *Completion:* LSP completion was always hit or miss, sometimes
+  distracting, and often turned off anyway. hippie-expand is fine, and minuet
+  adds an AI on demand: DeepSeek (through DeepInfra), or MiMo running locally
+  for offline use.
+
+It still writes code well. It indents the popular languages the way Claude
+writes them by default, to stay seamless with the most common generated code
+in the world, and every rule was proven by typing (see [[*Indentation][Indentation]]). When
+you write code yourself, just write it: =F5= compiles it or runs it with the
+interpreter, and the output is right there, a tight feedback loop. Or use the
+REPL and have fun. There will be times you edit code yourself, and this will
+do it; it's just not centered on that any more.
+
+It's a growing config centered instead on tight AI integration,
+organization, documentation, planning and review: a hub for AI to run a
+computer, write emails, chat with your friends, remind you of things,
+dispatch work to other AIs, get your attention on the desktop and
+collaborate with you, for you to review the AI's work, and now and then to
+deep dive the AI's codebase.
+
 * Structure
 
 | =early-init.el= | disables package.el for Elpaca                        |
@@ -198,10 +237,10 @@ their symbols from Arch's debuginfod, without asking.
 
 minuet, an AI completion on demand:
 
-| =M-/=                 | complete at point                                   |
-| =C-u M-/=             | next backend: DeepInfra -> Ollama (local) -> hippie |
-| =TAB= / =M-a= / =M-w= | accept it / a line / a word                         |
-| =M-e=                 | dismiss                                             |
+| =M-/=                 | complete at point                                                       |
+| =C-u M-/=             | next backend: DeepSeek on DeepInfra -> MiMo on Ollama (local) -> hippie |
+| =TAB= / =M-a= / =M-w= | accept it / a line / a word                                             |
+| =M-e=                 | dismiss                                                                 |
 
 * SLIME
 
@@ -303,6 +342,28 @@ a =loop= clause's indentation hangs on its own keyword.
 
 Structural editing for Emacs Lisp and Common Lisp (emacs-lisp, ielm, =M-:=,
 lisp). Parens always stay balanced.
+
+** The same keys in other languages
+
+A tree-sitter mode teaches Emacs's own sexp and list commands its grammar,
+so paredit's keys work in C, C++, Rust, Go, Python, Lua and the rest,
+wherever Emacs has the command. They act on the grammar's units (a call,
+an argument, a list) and on brackets.
+
+| =C-M-f= / =C-M-b=   | forward / backward a sexp                             |
+| =C-M-u= / =C-M-d=   | up a level backward / down a level forward            |
+| =C-M-n= / =C-M-p=   | up a level forward / down a level backward            |
+| =C-M-a= / =C-M-e=   | beginning / end of the function                       |
+| =C-M-SPC= / =C-M-k= | mark / kill the sexp                                  |
+| =M-(= / =M-"=       | wrap the next sexp (or the region) in parens / quotes |
+| =M-s=               | splice: drop the brackets around point                |
+| =M-r=               | raise: replace the parent with this sexp              |
+| =M-q=               | reindent the function                                 |
+
+Not there, because Emacs has no such command outside Lisp: slurp and barf,
+split, join, convolute, and a balanced =C-k=. Those keys keep their usual
+meaning (=C-<right>= moves by words). =M-s= splices here as in Lisp buffers,
+so its search prefix (=M-s o= occur, ...) gives way there too.
 
 ** Moving
 

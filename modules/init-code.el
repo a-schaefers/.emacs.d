@@ -277,9 +277,76 @@ only when Emacs knows the grammar's source; new buffers then use it."
           (treesit-install-language-grammar language
                                             my/treesit-grammar-directory)
           (message "Installing Emacs's own %s grammar...done" language)))))
+  ;; Paredit's keys, where Emacs has the command.  A tree-sitter mode
+  ;; teaches the sexp and list commands its grammar, so C-M-f C-M-b C-M-u
+  ;; C-M-d C-M-a C-M-e C-M-SPC C-M-k and M-q already act as paredit's do;
+  ;; this map adds the rest that Emacs can do: C-M-n up and out forward,
+  ;; C-M-p down backward, M-( and M-" wrap the next sexp, M-s splice, M-r
+  ;; raise.  No slurp, barf, split, join or convolute: Emacs has none.
+  (defun my/backward-down-list (&optional n)
+    "Move backward down N levels of lists, as paredit's \\`C-M-p' does."
+    (interactive "^p")
+    (down-list (- (or n 1))))
+  ;; Called, not remapped: Python remaps `up-list' to its own, by blocks.
+  ;; In Python the grammar's own is no better (a name is a sexp, and it
+  ;; leaves only that), so where it stays inside the brackets, they win.
+  (defun my/forward-up-list (&optional n)
+    "Move forward out of N levels of lists, as paredit's \\`C-M-n' does."
+    (interactive "^p")
+    (let ((start (point))
+          (depth (car (syntax-ppss))))
+      (up-list n)
+      (when (and (> depth 0)
+                 (>= (car (save-excursion (syntax-ppss))) depth))
+        (goto-char start)
+        (let ((up-list-function nil))
+          (up-list n)))))
+  ;; The end is found before anything is inserted: an open bracket
+  ;; typed first leaves tree-sitter unable to find the end of a sexp.
+  (defun my/wrap-sexp (open close arg)
+    "Wrap ARG sexps, or the region, in OPEN and CLOSE; point after OPEN."
+    (if (use-region-p)
+        (insert-pair nil open close)
+      (let ((end (save-excursion
+                   (forward-sexp (prefix-numeric-value arg))
+                   (point-marker))))
+        (save-excursion (goto-char end) (insert close))
+        (insert open))))
+  (defun my/wrap-round (&optional arg)
+    "Wrap ARG sexps, the region, or the next sexp in parentheses."
+    (interactive "P")
+    (my/wrap-sexp ?\( ?\) arg))
+  (defun my/wrap-doublequote (&optional arg)
+    "Wrap ARG sexps, the region, or the next sexp in double quotes."
+    (interactive "P")
+    (my/wrap-sexp ?\" ?\" arg))
+  (defun my/splice-sexp ()
+    "Delete the brackets of the list around point, keeping what is inside."
+    (interactive)
+    (save-excursion
+      (backward-up-list)
+      (let ((delete-pair-blink-delay 0))
+        (delete-pair))))
+  (defvar-keymap my/treesit-paredit-keys-mode-map
+    :doc "Paredit's keys for what tree-sitter modes can do."
+    "C-M-n" #'my/forward-up-list
+    "C-M-p" #'my/backward-down-list
+    "M-(" #'my/wrap-round
+    "M-\"" #'my/wrap-doublequote
+    "M-s" #'my/splice-sexp
+    "M-r" #'raise-sexp)
+  (define-minor-mode my/treesit-paredit-keys-mode
+    "Paredit's keys for the structural commands of a tree-sitter mode."
+    :keymap my/treesit-paredit-keys-mode-map)
+  (defun my/treesit-paredit-keys-maybe ()
+    "Turn on `my/treesit-paredit-keys-mode' if lists follow tree-sitter.
+For `prog-mode-hook'."
+    (when (eq forward-list-function #'treesit-forward-list)
+      (my/treesit-paredit-keys-mode 1)))
   :custom
   (treesit-auto-install-grammar 'always)
-  :hook (after-change-major-mode . my/treesit-replace-foreign-grammars)
+  :hook ((after-change-major-mode . my/treesit-replace-foreign-grammars)
+         (prog-mode . my/treesit-paredit-keys-maybe))
   :config
   ;; Here, not in :custom: its setter, which treesit defines, is what
   ;; points every mode at its tree-sitter version.
