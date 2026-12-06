@@ -173,6 +173,8 @@ unzip -q %1$s.zip -d %1$s && rm %1$s.zip && chmod +x %1$s/*.sh"))
     "Debuggers without an adapter, per language: (MODES COMMAND NAME).")
   (defvar my/dape-commands nil
     "The last F7 command line per project: an alist (ROOT . STRING).")
+  (defvar my/dape-main-breakpoint nil
+    "The breakpoint on Go's main.main that F7 set for this session, or nil.")
   (defvar my/debug-prefix-map nil
     "The keymap on C-x C-a: dape's keys, then GUD's.")
   (defvar my/dape-fetch-declined nil
@@ -394,15 +396,37 @@ file of this one's language in its directory, compiled with -g -O0."
                             '(".venv" "venv")))
           (executable-find "python3")
           "python")))
+  (defun my/dape-no-breakpoints-p ()
+    "Return t if no breakpoint is set: on a line or a function.
+Exception filters do not count."
+    (not (seq-some (lambda (breakpoint)
+                     (or (dape--source-breakpoint-p breakpoint)
+                         (dape--function-breakpoint-p breakpoint)))
+                   dape--breakpoints)))
+  (defun my/dape-break-at-main ()
+    "Break at Go's main.main for this session, as F7 stops at main elsewhere.
+delve's own stopOnEntry stops in the runtime, before any Go code.  The
+breakpoint shows with the others and goes when the session ends."
+    (setq my/dape-main-breakpoint
+          (make-dape--function-breakpoint :name "main.main"))
+    (push my/dape-main-breakpoint dape--breakpoints)
+    (add-hook 'dape-active-mode-hook #'my/dape-main-breakpoint-remove))
+  (defun my/dape-main-breakpoint-remove (&optional now)
+    "Remove the breakpoint `my/dape-break-at-main' set, once dape is done.
+With NOW non-nil, remove it even while a session runs."
+    (when (or now (not (bound-and-true-p dape-active-mode)))
+      ;; Dropped from the list, without dape's UI update: the session's
+      ;; connection may be closing, and a function breakpoint has no
+      ;; overlay to remove.
+      (setq dape--breakpoints (delq my/dape-main-breakpoint dape--breakpoints)
+            my/dape-main-breakpoint nil)
+      (remove-hook 'dape-active-mode-hook #'my/dape-main-breakpoint-remove)))
   (defun my/dape-options (name)
     "Return the options F7 offers for the dape config NAME in this buffer.
-Each stops at the start of the program when no breakpoint is set (on a
-line or a function; exception filters do not count).  Configs not
-named here run with dape's defaults."
-    (let ((stop (not (seq-some (lambda (breakpoint)
-                                 (or (dape--source-breakpoint-p breakpoint)
-                                     (dape--function-breakpoint-p breakpoint)))
-                               dape--breakpoints))))
+Each stops at the start of the program when no breakpoint is set; Go
+does through `my/dape-break-at-main'.  Configs not named here run with
+dape's defaults."
+    (let ((stop (my/dape-no-breakpoints-p)))
       (pcase name
         ('gdb (append (my/dape-c-options)
                       (list :stopAtBeginningOfMainSubprogram stop)))
@@ -441,7 +465,12 @@ For `dape-compile-hook'."
     (let ((root (dape-command-cwd))
           (dape-command (or (my/dape-remembered name)
                             (cons name (my/dape-options name)))))
-      (call-interactively #'dape)
+      (when (and (eq name 'dlv) (my/dape-no-breakpoints-p))
+        (my/dape-break-at-main))
+      (condition-case err
+          (call-interactively #'dape)
+        (quit (my/dape-main-breakpoint-remove t)
+              (signal (car err) (cdr err))))
       (when (car dape-history)
         (setf (alist-get root my/dape-commands nil nil #'equal)
               (car dape-history)))))

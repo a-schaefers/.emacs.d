@@ -513,8 +513,9 @@ start the same way, untried for want of the runtimes on this machine.
 =F7= fills in the command line and lets you edit it, as =F5= does: the
 adapter, the program, how to build it first (=make= when there's a
 Makefile, else =cc -g -O0= on the directory's sources; =cargo build=), and
-to stop at the start when no breakpoint is set (Go and the shell excepted:
-delve's start is the runtime, and bashdb always stops on the first line).
+to stop at the start when no breakpoint is set (Go at =main.main=, through
+a breakpoint that goes when the session ends; bashdb always stops on the
+script's first line).
 =RET= builds and runs it; a
 build that succeeds closes its window, one that fails stays. The next =F7=
 in the project offers the same line again.
