@@ -9,7 +9,7 @@ dape debugger, music, a movie and a web browser, all inside Emacs.
 
 *Emacs as a Lisp machine.*
 
-This configuration is AI first: an AI writes most of the code, you review
+This configuration is AI first: an AI can write the code, you review
 it in Magit, and the AI drives this same Emacs over MCP while you watch.
 Everything you need to write code by hand is here too: language servers,
 completion as you type, diagnostics, a debugger, compile on a key, and the
@@ -672,7 +672,7 @@ the same keys everywhere, and built to last. If something here breaks one
 of them, it is a bug: open an issue (see [[#contributing][Contributing]]).
 
 *** AI first, hand coding too
-The AI writes most of the code and you review it in Magit and ediff:
+When the AI writes the code, you review it in Magit and ediff:
 changed lines show in the gutter as they change, files reload when the AI
 edits them on disk, and the status buffer is one key away. When you write
 code yourself, the tools are the ones you would expect: Eglot with any
