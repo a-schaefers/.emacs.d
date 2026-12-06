@@ -33,6 +33,9 @@ built for that, not for typing code by hand.
 - *Built to last.* One module per concern, everything =use-package= and
   deferred. A module that fails is logged and skipped while the rest boots;
   =M-x boot-reload= reloads one in the running Emacs.
+- *Clone it and it's yours.* Nothing personal is in the repository:
+  passwords live in =~/.authinfo=, accounts in each package's own file
+  (=~/.wl= for mail), and the rest in =~/.personal.el= (see [[*Make it yours][Make it yours]]).
 - *Emacs is where I live:* mail, IRC, music, video and the web, all within
   the AI's reach.
 
@@ -136,10 +139,11 @@ installed; elsewhere Emacs opens as usual.
 
 * Emacs-os commander
 
-Emacs starts in =*emacs-os commander*=, a comint REPL whose other end is
-the [[https://github.com/a-schaefers/workbench][Workbench]] orchestrator: a Claude Code session in workbench mode in
-=~/repos/emacs-os-commander=, the package's own repo, which answers by
-driving this Emacs over emacs-os-mcp. Each line goes over Workbench's chat
+Where Workbench is installed, Emacs starts in =*emacs-os commander*=, a
+comint REPL whose other end is the [[https://github.com/a-schaefers/workbench][Workbench]] orchestrator: a Claude Code
+session in workbench mode in the package's own repository (Elpaca's
+checkout, or yours in =~/repos=), which answers by driving this Emacs over
+emacs-os-mcp. Elsewhere =M-x emacs-os-commander= opens it. Each line goes over Workbench's chat
 API with the agent token =emacs-os-commander=, read from =~/.authinfo=:
 
 #+begin_example
