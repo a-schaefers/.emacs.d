@@ -7,6 +7,13 @@
 a tour: the manual, Rust with rust-analyzer, a bug found and fixed in the
 dape debugger, music, a movie and a web browser, all inside Emacs.
 
+[[https://github.com/sponsors/a-schaefers][https://img.shields.io/badge/Sponsor%20me-on%20GitHub-ea4aaa.svg?style=for-the-badge&logo=githubsponsors&logoColor=white]]
+
+[[https://github.com/a-schaefers/.emacs.d][https://img.shields.io/badge/Made%20with-Emacs%20as%20a%20Lisp%20machine-7f5ab6.svg?style=flat-square&logo=gnuemacs&logoColor=white]]
+[[https://www.gnu.org/software/emacs/][https://img.shields.io/badge/Supports-Emacs%2031-7f5ab6.svg?style=flat-square&logo=gnuemacs&logoColor=white]]
+[[https://github.com/a-schaefers/.emacs.d/releases][https://img.shields.io/github/v/release/a-schaefers/.emacs.d.svg?style=flat-square&label=release]]
+[[https://github.com/a-schaefers/.emacs.d/commits/master][https://img.shields.io/github/last-commit/a-schaefers/.emacs.d/master.svg?style=flat-square&label=latest%20commit]]
+
 *Emacs as a Lisp machine.*
 
 #+ATTR_HTML: :align right :width 320
@@ -34,8 +41,10 @@ What it holds to:
   same Emacs while you watch; every change lands in Magit for you to read.
 - *Built-ins first.* Eglot, tree-sitter, project.el and which-key come
   with Emacs. A third-party package has to earn its place.
-- *Layers, never requirements.* Language servers, linters, debug adapters
-  and Evil sit on top. Every key still works without them.
+- *Optional layers stay optional.* Language servers, linters and debug
+  adapters are used when installed; every key still works without them.
+- *Modules you choose.* Each concern is a module, and Evil is one more,
+  off until you turn it on.
 - *Quick to start.* Everything is deferred: 0.28 seconds to a ready Emacs
   on the owner's machine (=M-x emacs-init-time=), once the first start has
   installed the packages.
