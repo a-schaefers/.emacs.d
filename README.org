@@ -17,8 +17,9 @@ built for that, not for typing code by hand.
   compiles or runs, =M-.= jumps to the definition, and paredit's keys walk
   the tree-sitter grammar, in C, Rust, Go, Python, Lua and Lisp alike.
 - *Indentation proven by typing.* Each language indents as its formatter or
-  community writes it (kernel C, rustfmt, gofmt, black, Prettier), and every
-  rule was tested key by key until the copy matched the original.
+  community writes it (kernel C, rustfmt, gofmt, black, Prettier), which is
+  how Claude writes it too. Every rule was tested key by key until the copy
+  matched the original, and =F6= switches to Emacs's defaults and back.
 - *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
   live image no language server can give.
 - *Light and portable.* No language servers, no linters, nothing to install
@@ -112,10 +113,11 @@ boots. =M-x boot-reload= reloads one module in the running Emacs.
 
 Libraries in =lib/=:
 
-| better-defaults   | technomancy's better-defaults, vendored |
-| themeit           | font, theme, frame and UI settings      |
-| env-manager       | env vars and PATH                       |
-| better-shell-lite | a shell in the current directory        |
+| better-defaults   | technomancy's better-defaults, vendored               |
+| themeit           | font, theme, frame and UI settings                    |
+| env-manager       | env vars and PATH                                     |
+| better-shell-lite | a shell in the current directory                      |
+| house-style       | =F6=: the house indentation style or Emacs's defaults |
 
 * Make it yours
 
@@ -202,6 +204,31 @@ language's formatter or community writes it).
 
 Typing =}= (=end= in Lua) re-indents the whole function it closes. =.cl=
 files open in lisp-mode.
+
+=F6= switches every language to Emacs's own defaults for its tree-sitter
+mode, and back. Open buffers switch at once and their text is left alone
+(=C-x h TAB= reindents one).
+
+*** Why not leave it to the formatters?
+
+A common objection: custom indentation rules are one more thing to
+maintain, and the formatters are the authority anyway. Both points miss
+how code gets written now.
+
+- *Claude is the primary teammate.* Claude writes most of the code in the
+  world now, and it writes these styles by default: kernel C, rustfmt,
+  gofmt, black, Prettier. We are editors who finesse its work, when we edit
+  at all. An editor that indents the way your teammate writes keeps every
+  touch-up seamless. One that indents its own way makes a diff out of every
+  line you touch.
+- *The formatter is still the authority.* These rules don't compete with
+  it; they were proven against it, typed until the copy came out
+  identical. Run =cargo fmt= or =gofmt= whenever you like: they won't
+  fight over the indentation.
+- *Upkeep is the AI's job.* The AI writes and maintains this config like
+  any other code, and a demo file typed key by key is the test.
+- *Getting out is one key.* =F6= drops to Emacs's defaults for the session,
+  and =:disabled= on a language's =use-package= form drops it for good.
 
 ** Documentation
 
@@ -458,6 +485,7 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 
 | =C-c i=      | edit init.el                                            |
 | =F5=         | compile                                                 |
+| =F6=         | indentation: house style or Emacs's defaults            |
 | =C-<return>= | shell in current dir (better-shell-lite)                |
 | =C-c p=      | project prefix (project.el's =C-x p=, plus =C-c p s g=) |
 

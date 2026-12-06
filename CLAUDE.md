@@ -22,7 +22,8 @@ Layout:
 - `lib/` -- small local libraries (code, not configuration) loaded with
   `:load-path "lib"`:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
-  `env-manager.el`, `better-shell-lite.el`.
+  `env-manager.el`, `better-shell-lite.el`, `house-style.el` (F6: the
+  house indentation style or Emacs's defaults).
 
 The startup buffer, the emacs-os commander (a comint REPL to the Workbench
 orchestrator), is its own package in `~/repos/emacs-os-commander`, loaded
@@ -37,6 +38,11 @@ before Elpaca, so it only sets variables and hooks. Modules must not set
 the variables it owns (not even with `:custom` or a `setq` in `:config`,
 which would override it); a new personal setting gets a line in
 `personal-example.el` instead.
+
+A language's house indentation style is a mode hook function named
+`my/MODE-style` plus indent options set in `:custom` (names containing
+"indent"). Keep to that: `house-style` finds them by those names, so F6
+can switch every language to Emacs's defaults and back.
 
 `boot` loads the modules in manifest order. A module that fails is logged and
 skipped, so the rest still boots. `boot-log` holds (MODULE SECONDS ERROR) for

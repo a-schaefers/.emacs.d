@@ -881,5 +881,17 @@ the lines after it as broken code, which it indents at column 0.  For
          ("C-c C-d d"   . my/lua-doc-at-point)
          ("C-c C-d C-d" . my/lua-doc-at-point)))
 
+;; F6 switches every language between the house style above (what Claude
+;; writes) and Emacs's own defaults for its tree-sitter mode, and back.
+;; The house style is the my/*-style functions on the mode hooks plus the
+;; indent options set in `:custom'; open buffers take the switch at once,
+;; their text untouched (C-x h TAB reindents).
+(use-package house-style
+  :load-path "lib"
+  :ensure nil
+  :bind ("<f6>" . house-style-toggle)
+  :custom
+  (house-style-functions '(my/indent-defuns-on-close)))
+
 (provide 'init-code)
 ;;; init-code.el ends here
