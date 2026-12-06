@@ -1161,7 +1161,7 @@ buffer: ~C-x C-+~ and ~C-x C--~, ~C-x C-0~ to reset; in every buffer, ~C-x C-M-+
 |-------------+-----------------------------------------------------------------------------------|
 | padding     | at the frame's edge and around the mode and header lines (spacious-padding)       |
 | dividers    | 1px lines between windows                                                         |
-| opacity     | opaque (=themeit/alpha-background= nil; a number from 0 to 100 sees through)      |
+| opacity     | 95% (=themeit/alpha-background=)                                                  |
 | chrome      | no menu bar, tool bar or scroll bars (=M-x menu-bar-mode= brings the menu back)   |
 | size        | 150 columns by 40 lines at startup                                                |
 | cursor      | a thin bar; the current line highlighted                                          |
