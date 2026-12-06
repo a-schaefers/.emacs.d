@@ -1,9 +1,10 @@
-;;; init-lisp.el --- SLIME, paredit and crux -*- lexical-binding: t; no-byte-compile: t; -*-
+;;; init-lisp.el --- SLIME and paredit -*- lexical-binding: t; no-byte-compile: t; -*-
 
 ;;; Commentary:
 ;;
-;; Common Lisp through SLIME, structural editing with paredit, and crux for
-;; ten years of muscle memory.  README.org has the same cheat sheet, longer.
+;; Common Lisp through SLIME and structural editing with paredit.  crux's
+;; smarter everyday keys are in the user file (user-defaults.el), where you
+;; keep or drop them.  README.org has the same cheat sheet, longer.
 
 ;;; Code:
 
@@ -139,25 +140,6 @@ symbol at point, ask for one."
   (add-hook 'lisp-interaction-mode-hook            #'enable-paredit-mode)
   ;; common lisp
   (add-hook 'lisp-mode-hook                        #'enable-paredit-mode))
-
-;; Ten years of muscle memory.
-(use-package crux
-  :ensure t
-  :defer t
-  :bind (("C-g"     . crux-keyboard-quit-dwim)
-         ("C-a"     . crux-move-beginning-of-line)
-
-         ("C-o"     . crux-smart-open-line)
-
-         ("C-<tab>" . crux-other-window-or-switch-buffer)
-         ("C-x C-o" . crux-other-window-or-switch-buffer)
-         ("C-c C-o" . crux-other-window-or-switch-buffer)
-
-         ("C-c d"   . crux-duplicate-current-line-or-region)
-         ("C-c D"   . crux-duplicate-and-comment-current-line-or-region)
-
-         ("C-c k"   . crux-kill-whole-line)
-         ("C-c C-k" . crux-kill-whole-line)))
 
 (provide 'init-lisp)
 ;;; init-lisp.el ends here

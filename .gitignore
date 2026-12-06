@@ -3,9 +3,11 @@
 !CLAUDE.md
 !LICENSE
 !README*
+!images/
 !early-init.el
 !init.el
 !lib
 !modules
 !personal-example.el
+!user-defaults.el
 !FIXME.org

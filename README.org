@@ -17,6 +17,9 @@ same code keys in every language, with or without a server. Plain Emacs
 keys, plain =use-package= everywhere, everything deferred, one module per
 concern.
 
+#+CAPTION: How the human, Emacs, the commander, emacs-os-mcp and the models fit together.
+[[file:images/flow-chart.svg]]
+
 This file is the whole manual, one document from the first start to writing
 your own modules. In Emacs, ~F1~ opens it read-only (~F1~ again puts back what
 you were looking at): ~TAB~ on a heading opens it, ~S-TAB~ cycles the whole
@@ -26,7 +29,7 @@ links to every section.
 The chapters, in the order to read them:
 
 - [[#quick-start][Quick start]] -- for the impatient: install, the modules, the personal file,
-  how to find your way.
+  your own Lisp, how to find your way.
 - [[#beginners-tutorial][Beginners tutorial]] -- for those new to Emacs or to this configuration:
   keys, buffers and windows, files, first changes.
 - [[#documentation][Documentation]] -- every concept, every package, every key.
@@ -34,7 +37,7 @@ The chapters, in the order to read them:
 - [[#modules-tutorial][Modules tutorial]] -- how Emacs loads code and how to write a module.
 - [[#conventions][Conventions]] -- naming, key bindings, docstrings, writing this document.
 - [[#contributing][Contributing]] -- asking, reporting, sending code.
-- [[#vim-users][Vim users]] -- sorry, not right now.
+- [[#vim-users][Vim users]] -- Vim keys with a ~SPC~ leader, in an optional module.
 - [[#thank-you][Thank you]]
 
 * Table of Contents                                       :TOC_4_gh:noexport:
@@ -42,6 +45,7 @@ The chapters, in the order to read them:
   - [[#install][Install]]
   - [[#modules-at-a-glance][Modules at a glance]]
   - [[#the-personal-file][The personal file]]
+  - [[#your-own-lisp-lispd][Your own Lisp: lisp.d]]
   - [[#where-the-files-live][Where the files live]]
   - [[#learning-this-configuration][Learning this configuration]]
     - [[#editing-style][Editing style]]
@@ -94,6 +98,7 @@ The chapters, in the order to read them:
     - [[#reloading-a-module][Reloading a module]]
   - [[#the-personal-file-in-depth][The personal file in depth]]
     - [[#what-goes-where][What goes where]]
+    - [[#what-loads][What loads]]
     - [[#the-variables][The variables]]
     - [[#passwords-in-authinfo][Passwords in authinfo]]
     - [[#mail-account][Mail account]]
@@ -188,10 +193,12 @@ The chapters, in the order to read them:
     - [[#more-languages][More languages]]
     - [[#servers-and-linters][Servers and linters]]
     - [[#debuggers][Debuggers]]
-    - [[#lisp-paredit-and-crux][Lisp, paredit and crux]]
+    - [[#lisp-and-paredit][Lisp and paredit]]
   - [[#communication][Communication]]
   - [[#media][Media]]
   - [[#ai][AI]]
+  - [[#evil-optional][Evil (optional)]]
+  - [[#the-user-file][The user file]]
   - [[#libraries][Libraries]]
 - [[#modules-tutorial][Modules tutorial]]
   - [[#introduction][Introduction]]
@@ -257,9 +264,10 @@ The chapters, in the order to read them:
     - [[#testing-pull-requests-with-magit][Testing pull requests with Magit]]
   - [[#testing][Testing]]
 - [[#vim-users][Vim users]]
-  - [[#sorry-not-right-now][Sorry, not right now]]
-  - [[#build-an-evil-module][Build an Evil module]]
-  - [[#or-try-spacemacs-or-doom][Or try Spacemacs or Doom]]
+  - [[#turn-on-the-evil-module][Turn on the Evil module]]
+  - [[#what-it-brings][What it brings]]
+  - [[#the-leader-key][The leader key]]
+  - [[#spacemacs-and-doom][Spacemacs and Doom]]
 - [[#thank-you][Thank you]]
 
 * Quick start
@@ -308,17 +316,29 @@ deferred, in a file. There is no framework to learn: if you know
         init-elpaca
         init-look
         ...
-        init-ai)
+        init-ai
+        init-evil)                        ; optional: `boot-enabled-modules'
 #+END_SRC
 
-To remove a whole concern, delete its line from the manifest. To remove one
-package, add =:disabled t= to its =use-package= form. To add something, put a
-=use-package= form in the module for its concern, or write a new module and
-give it a line in the manifest.
+What loads is yours to decide, in =~/.personal.el=, without editing the
+repository:
+
+#+BEGIN_SRC emacs-lisp
+  (setq boot-disabled-modules '(init-comms init-media)   ; skip whole concerns
+        boot-disabled-packages '(minuet spacious-padding) ; skip single packages
+        boot-enabled-modules '(init-evil))                ; turn on optional modules
+#+END_SRC
+
+A disabled package's =use-package= form does nothing: nothing is configured,
+bound or loaded (Elpaca still installs one the form =:ensure='s). In a fork,
+deleting a manifest line or adding =:disabled t= to a form works too. To add
+something, put a =use-package= form in your [[#your-own-lisp-lispd][lisp.d]], or in the module for
+its concern, or write a new module and give it a line in the manifest.
 
 A module that fails to load is logged and skipped, and the rest still boots:
 =M-x boot-reload= evaluates one module again in the running Emacs, and the
-variable =boot-log= says how each one went.
+variable =boot-log= says how each one went (=boot-skipped= lists the ones
+not loaded on purpose).
 
 The [[#modules][Modules]] chapter lists every module; the [[#modules-tutorial][Modules tutorial]] shows how to
 write one.
@@ -341,8 +361,28 @@ Start from the template:
 #+END_SRC
 
 and fill in what you use. It loads before the modules, and the modules never
-set its variables, so what you put there wins. =M-x boot-reload= =personal=
-applies it again without a restart. See [[#the-personal-file-in-depth][The personal file in depth]].
+set its variables, so what you put there wins. It also says what loads (see
+[[#modules-at-a-glance][Modules at a glance]]). =M-x boot-reload= =personal= applies it again without a
+restart. See [[#the-personal-file-in-depth][The personal file in depth]].
+
+** Your own Lisp: lisp.d
+=~/.emacs.d/lisp.d/= is yours, outside the repository (git ignores it). Every
+=.el= file in it loads after all the modules, in alphabetical order, so what
+you write there has the last word: rebind a key, change a module's setting,
+add a package with =use-package=. A file there needs no =provide=; each is
+logged in =boot-log= as =lisp.d/NAME= and =M-x boot-reload= =lisp.d/NAME=
+applies it again.
+
+On the first start Emacs copies =user-defaults.el= to =lisp.d/user.el=, your
+user file. It holds the configuration's choices of taste that you may not
+share, crux's smarter ~C-g~, ~C-a~, ~C-o~ and friends (see [[#the-user-file][The user file]]), and
+commented examples for a theme, a font, opacity, keys and packages. Keep,
+change or delete anything in it; delete the file for a fresh copy at the
+next start.
+
+- =M-x boot-user-file-edit= visits it.
+- =M-x boot-user-file-diff= compares it with the template in ediff: do it
+  after a =git pull=, to take what is new.
 
 ** Where the files live
 - =~/.emacs.d/= -- the configuration, this repository. ~C-c i~ opens its
@@ -353,6 +393,9 @@ applies it again without a restart. See [[#the-personal-file-in-depth][The perso
 - =~/.emacs.d/tree-sitter/= -- the tree-sitter grammars (ignored by git).
 - =~/.emacs.d/debug-adapters/= -- debug adapters fetched by ~F7~ (ignored by
   git).
+- =~/.emacs.d/user-defaults.el= -- the template of your user file.
+- =~/.emacs.d/lisp.d/= -- your own Lisp, loaded last (ignored by git);
+  =lisp.d/user.el= is your user file.
 - =~/.personal.el=, =~/.authinfo=, =~/.wl= -- yours, outside the repository.
 
 The repository ignores everything but its own files (see =.gitignore=), so
@@ -360,14 +403,15 @@ caches, history and packages never end up in a commit.
 
 ** Learning this configuration
 *** Editing style
-Emacs keys, plain: this configuration is /holy mode/ only, on purpose. There
-is no leader key and no modal editing. ~C-x C-f~ opens a file, ~C-x C-s~ saves
+Emacs keys, plain: this configuration is /holy mode/ by default, with no
+leader key and no modal editing. ~C-x C-f~ opens a file, ~C-x C-s~ saves
 it, ~M-x~ runs any command, as in every Emacs manual and every Emacs tutorial
 on the web. What this configuration adds sits on the keys Emacs reserves for
 the user (~C-c~ and a letter, ~F5~ to ~F9~) or on the keys each language
 already uses (SLIME's ~C-c C-d d~ for documentation, ~M-.~ for definitions).
 
-Coming from Vim? See [[#vim-users][Vim users]].
+Coming from Vim? An optional module gives you Vim keys and a ~SPC~ leader:
+see [[#vim-users][Vim users]].
 
 *** The function keys
 The function keys are the shortcuts you will use every day, the same in
@@ -484,7 +528,8 @@ a running command. When in doubt, ~C-g~.
 Some editors (Vim, and Spacemacs or Doom by default) edit /modally/: one mode
 to move, another to type. Emacs, and this configuration, do not: you always
 type text, and commands live on chords with ~Ctrl~ and ~Alt~. Nothing to switch,
-nothing to forget you are in.
+nothing to forget you are in. (If your fingers know Vim, the optional Evil
+module is there: see [[#vim-users][Vim users]]. This tutorial teaches the Emacs keys.)
 
 The keys you need on day one:
 
@@ -580,8 +625,11 @@ Most languages need nothing: open a file, and its tree-sitter mode,
 indentation and keys are there. If its language server is installed, it is
 used. See [[#language-servers-and-linters][Language servers and linters]].
 
-To add a package, write a =use-package= form in the module for its concern
-and restart Emacs, or press ~M-x boot-reload~ and pick the module. The
+To add a package, write a =use-package= form in your user file
+(=M-x boot-user-file-edit=, see [[#your-own-lisp-lispd][Your own Lisp: lisp.d]]) or in the module for
+its concern, and restart Emacs, or press ~M-x boot-reload~ and pick the file.
+To turn a module or a package off, list it in =~/.personal.el= (see
+[[#what-loads][What loads]]). The
 [[#modules-tutorial][Modules tutorial]] explains it step by step.
 
 *** Changing the color theme
@@ -717,7 +765,12 @@ Beyond the pillars:
   through DeepSeek, or MiMo running locally when offline.
 - Built-ins first: project.el, tab-bar, tree-sitter, Eglot, Flymake, GUD,
   eww, rcirc. A package has to earn its place, be ten years of muscle memory
-  (crux, paredit), or make Emacs a pleasure to live in.
+  (paredit, and crux in the user file), or make Emacs a pleasure to live in.
+- Emacs keys by default, Vim keys with a ~SPC~ leader in an optional Evil
+  module. See [[#vim-users][Vim users]].
+- What loads is yours to decide in =~/.personal.el=, and your own Lisp in
+  =lisp.d/= loads last, so you always have the last word. See
+  [[#your-own-lisp-lispd][Your own Lisp: lisp.d]].
 - The Ef themes in dark or light on ~F8~, a tab bar of workspaces,
   breadcrumbs in the header line, a floating command palette, icons and
   smooth scrolling. See [[#gui-elements][GUI elements]].
@@ -738,9 +791,10 @@ Beyond the pillars:
 - Polyglots who want the same keys in a dozen languages, and a debugger in
   all of them, without configuring a language server per project.
 - Lispers, for whom SLIME and paredit are the IDE.
+- Vim users who want Vim keys in an Emacs they can read end to end: one
+  line in =~/.personal.el= turns on the Evil module (see [[#vim-users][Vim users]]).
 
-It is not for Vim users out of the box (see [[#vim-users][Vim users]]), nor for those who
-want a curated distribution with hundreds of options to toggle: this is one
+It is not for those who want a curated distribution with hundreds of options to toggle: this is one
 person's working configuration, written to be read and forked.
 
 ** Update and rollback
@@ -793,7 +847,7 @@ modules, and [[#modules][Modules]] lists them.
 A module gathers the packages of one concern and the glue that makes them
 work together: =init-lsp= brings Eglot, Flymake, corfu, eldoc-box and
 sideline, and makes the code keys ask a language server where one runs.
-Turning a concern off is deleting one line of the manifest; finding where a
+Turning a concern off is one name in =boot-disabled-modules=; finding where a
 package is configured is knowing its concern.
 
 *** Structure
@@ -802,15 +856,19 @@ package is configured is knowing its concern.
     |-- early-init.el        turns off package.el for Elpaca, raises the GC threshold
     |-- init.el              the boot macro, boot-reload and the module manifest
     |-- personal-example.el  the template for ~/.personal.el
+    |-- user-defaults.el     the template for lisp.d/user.el
     |-- modules/
     |     |-- init-defaults.el
     |     |-- init-elpaca.el
     |     |-- ...            one file per concern, use-package forms only
-    |     `-- init-ai.el
-    `-- lib/
-          |-- better-defaults.el
-          |-- ...            small local libraries: code, not configuration
-          `-- eglot-autostart.el
+    |     |-- init-ai.el
+    |     `-- init-evil.el   optional: Vim keys, off unless enabled
+    |-- lib/
+    |     |-- better-defaults.el
+    |     |-- ...            small local libraries: code, not configuration
+    |     `-- eglot-autostart.el
+    `-- lisp.d/              yours, untracked: loaded last
+          `-- user.el        your user file, copied from user-defaults.el
 #+END_EXAMPLE
 
 | File or directory     | What it holds                                                          |
@@ -820,20 +878,29 @@ package is configured is knowing its concern.
 | =modules/init-NAME.el= | one concern's =use-package= forms; provides =init-NAME=               |
 | =lib/NAME.el=         | a library the modules load with =:load-path "lib"=, with its own prefix |
 | =personal-example.el= | the template for =~/.personal.el=, every personal setting documented  |
+| =user-defaults.el=    | the template for =lisp.d/user.el=: crux and commented examples        |
+| =lisp.d/=             | yours, untracked: every =.el= in it loads after the modules           |
 
 *** The boot sequence
 1. =early-init.el= turns off package.el and raises the garbage collection
    threshold.
 2. =init.el= defines =boot= and =boot-reload=, then loads =~/.personal.el=
-   (=boot-personal=), logged as =personal=.
-3. =boot= loads each module of the manifest, in order. After each one it runs
-   what that module queued in Elpaca (=boot--settle=), so a module's packages
-   are configured before the next module loads.
+   (=boot-personal=), logged as =personal=. =boot-disable-packages= then makes
+   =use-package= skip the forms of =boot-disabled-packages=.
+3. =boot= loads each module of the manifest, in order. A module in
+   =boot-disabled-modules=, or an optional one (=boot-optional-modules=, so far
+   =init-evil=) missing from =boot-enabled-modules=, is not loaded and goes to
+   =boot-skipped=. After each module it runs what that module queued in Elpaca
+   (=boot--settle=), so a module's packages are configured before the next
+   module loads.
 4. =init-elpaca= installs Elpaca the first time. Modules after it may use
    =:ensure t=; modules before it (=init-defaults=) use built-ins and =lib/= only.
-5. At the end of init, =elpaca-wait= blocks until every package is installed
+5. =boot-lisp= creates =lisp.d/user.el= from =user-defaults.el= if it is
+   missing, then loads every =.el= file of =lisp.d/= in alphabetical order,
+   each logged as =lisp.d/NAME=.
+6. At the end of init, =elpaca-wait= blocks until every package is installed
    and loaded. This is deliberate: it fixed real startup races.
-6. Hooks on =elpaca-after-init-hook= then run: the diff gutter, the MCP server,
+7. Hooks on =elpaca-after-init-hook= then run: the diff gutter, the MCP server,
    the tab bar's icons.
 
 *** The boot log
@@ -844,14 +911,20 @@ happened.
 
 #+BEGIN_SRC emacs-lisp
   boot-log
-  ;; => ((personal 0.001 nil) (init-defaults 0.02 nil) (init-elpaca 0.1 nil) ...)
+  ;; => ((personal 0.001 nil) (init-defaults 0.02 nil) (init-elpaca 0.1 nil) ...
+  ;;     (init-ai 0.05 nil) (lisp.d/user 0.01 nil))
+  boot-skipped
+  ;; => (init-evil)
 #+END_SRC
 
-~M-:~ =boot-log= ~RET~ shows it; it is the first thing to look at when
-something is missing.
+The files of =lisp.d/= come last, as =lisp.d/NAME=. Modules not loaded on
+purpose (disabled, or optional and not enabled) are not in =boot-log=: they
+are in =boot-skipped=. ~M-:~ =boot-log= ~RET~ shows it; it is the first thing
+to look at when something is missing.
 
 *** Reloading a module
-=M-x boot-reload= asks for a module (or =personal=) and evaluates its file
+=M-x boot-reload= asks for a module (or =personal=, or a =lisp.d/NAME= file)
+and evaluates its file
 again in the running Emacs. Exactly what that does:
 
 - The file is loaded, so its top-level forms run again, in order.
@@ -880,7 +953,29 @@ again in the running Emacs. Exactly what that does:
 =~/.personal.el= (the variable =boot-personal-file=) loads before the modules
 and before Elpaca: it sets variables and hooks, and never uses =use-package=
 with =:ensure=. The modules never set its variables, not even with =:custom=,
-so what you set there wins.
+so what you set there wins. What you change after the modules (keys, a
+module's settings, packages of your own) goes in =lisp.d/= instead (see
+[[#your-own-lisp-lispd][Your own Lisp: lisp.d]]).
+
+*** What loads
+Three lists, set in =~/.personal.el= and read by =boot=, decide what loads.
+Each takes effect at the next start.
+
+| Variable                 | What it does                                                                       |
+|--------------------------+------------------------------------------------------------------------------------|
+| =boot-disabled-modules=  | modules of the manifest to skip, e.g. =(init-comms init-media)=                    |
+| =boot-disabled-packages= | packages whose =use-package= forms do nothing: nothing configured, bound or loaded |
+| =boot-enabled-modules=   | optional modules to load (=boot-optional-modules=): =(init-evil)=                  |
+
+#+BEGIN_SRC emacs-lisp
+  (setq boot-disabled-modules '(init-comms init-media)
+        boot-disabled-packages '(minuet spacious-padding)
+        boot-enabled-modules '(init-evil))
+#+END_SRC
+
+A disabled package is named as in its =use-package= form; Elpaca still
+installs one that the form =:ensure='s. A form that has its own =:if= is left
+alone. Skipped modules are listed in =boot-skipped=, not =boot-log=.
 
 *** The variables
 Every one is optional; =personal-example.el= has them all, commented.
@@ -937,11 +1032,15 @@ Name each clone without =.el= (Elpaca strips that suffix from a local =:repo=).
 
 ** Concepts
 *** Holy mode
-Emacs keys only ("holy mode"), by design: there is no leader key, no modal
-editing, no Evil. The keys are Emacs's own, the keys of each package's
-manual, plus a few on the places Emacs reserves for the user (~C-c~ and a
-letter, ~F5~ to ~F9~). Learning this configuration is learning Emacs, and
-everything you learn here works in any Emacs.
+Emacs keys ("holy mode") by default: no leader key, no modal editing. The
+keys are Emacs's own, the keys of each package's manual, plus a few on the
+places Emacs reserves for the user (~C-c~ and a letter, ~F5~ to ~F9~). Learning
+this configuration is learning Emacs, and everything you learn here works in
+any Emacs.
+
+Vim keys are an optional module, =init-evil=, off unless you turn it on in
+=~/.personal.el=. It keeps the function keys, ~C-c l~, ~C-`~ and ~M-/~, and adds
+a ~SPC~ leader. See [[#vim-users][Vim users]].
 
 *** The code keys
 Every programming buffer has the same keys, whatever the language and
@@ -1357,7 +1456,7 @@ each module.
 Emacs's own: ~C-f~ ~C-b~ ~C-n~ ~C-p~ by character and line, ~M-f~ ~M-b~ by word, ~C-e~
 to the line's end, ~M-<~ ~M->~ to the buffer's start and end, ~C-v~ ~M-v~ by
 screen, ~C-l~ to recenter. ~C-a~ goes to the first non-blank character of the
-line, then to its very start (crux). ~M-g g~ goes to a line, ~M-g i~ to a
+line, then to its very start (crux, from your [[#the-user-file][user file]]). ~M-g g~ goes to a line, ~M-g i~ to a
 definition in this buffer (imenu). ~C-SPC C-SPC~ sets a mark to come back to
 with ~C-u C-SPC~.
 
@@ -1373,6 +1472,10 @@ with ~C-u C-SPC~.
 | ~S-<right>~ / ~S-<left>~ | wider / narrower                                        |
 | ~S-<up>~ / ~S-<down>~  | taller / shorter                                          |
 | ~C-x +~                | balance the windows                                       |
+
+The keys marked crux come from your user file, =lisp.d/user.el=; without
+crux's form there (or with the Evil module on) they are Emacs's own. See
+[[#the-user-file][The user file]].
 | ~C-c <left>~ / ~C-c <right>~ | undo / redo layout changes in this tab              |
 | ~C-x 5 2~              | a new frame                                               |
 
@@ -1448,6 +1551,10 @@ by regexp. Across the project: ~C-x p r~ (=project-query-replace-regexp=), or
 | ~C-x u~ or ~C-/~       | undo; ~C-?~ redo                                      |
 | ~M-q~                  | fill the paragraph; in code, reindent the function    |
 | ~C-x h~                | select the whole buffer (~C-x h TAB~ reindents it)    |
+
+The crux keys come from your user file, =lisp.d/user.el=: delete crux's form
+there for Emacs's own ~C-g~, ~C-a~, ~C-o~, and no ~C-c d~, ~C-c D~ or ~C-c k~. With
+the Evil module on, crux is not loaded. See [[#the-user-file][The user file]].
 
 Typing replaces the selection (=delete-selection-mode=); brackets and quotes
 close themselves (=electric-pair-mode=, paredit's own in Lisp); URLs are
@@ -2302,17 +2409,16 @@ Features:
   =bash -x=, rdbg, =iex -S mix=.
 - ~F9~ for whichever debugger is in play; =repeat-mode= for stepping.
 
-*** Lisp, paredit and crux
+*** Lisp and paredit
 [[file:modules/init-lisp.el][modules/init-lisp.el]]
 
-Common Lisp through SLIME, structural editing with paredit, and crux for ten
-years of muscle memory.
+Common Lisp through SLIME and structural editing with paredit. (crux moved
+to [[#the-user-file][The user file]].)
 
 Features:
 - [[https://github.com/slime/slime][SLIME]] with sbcl; its indentation even without a running Lisp.
 - [[https://paredit.org][paredit]] in Emacs Lisp, IELM, ~M-:~ and Common Lisp.
 - ~C-c C-d d~ in Emacs Lisp: describe the symbol at point.
-- [[https://github.com/bbatsov/crux][crux]]: ~C-a~, ~C-o~, ~C-c d~, ~C-c k~, ~C-x C-o~ and a smarter ~C-g~.
 
 ** Communication
 [[file:modules/init-comms.el][modules/init-comms.el]]
@@ -2346,6 +2452,41 @@ Features:
 - [[https://github.com/emacs-os/emacs-os-commander][emacs-os-commander]]: the startup buffer, a REPL to the Workbench
   orchestrator, on ~F12~ and ~C-`~.
 - [[https://github.com/milanglacier/minuet-ai.el][minuet]]: AI completion at point on ~M-/~, remote, local or offline.
+
+** Evil (optional)
+[[file:modules/init-evil.el][modules/init-evil.el]]
+
+Vim keys, for those who come from Vim, Spacemacs or Doom. Optional: it loads
+only with =(setq boot-enabled-modules '(init-evil))= in =~/.personal.el= and a
+restart. See [[#vim-users][Vim users]].
+
+Features:
+- [[https://github.com/emacs-evil/evil][Evil]] with undo through Emacs's =undo-redo= (~u~, ~C-r~); ~C-u~ stays the
+  universal argument (~C-b~ scrolls up); ~C-z~ switches between Vim and Emacs
+  keys.
+- [[https://github.com/emacs-evil/evil-collection][evil-collection]]: Vim keys in Magit, Dired, help, the minibuffer, the
+  shells and most other modes.
+- [[https://github.com/linktohack/evil-commentary][evil-commentary]] (~gc~), [[https://github.com/emacs-evil/evil-surround][evil-surround]] (~ys~, ~cs~, ~ds~; ~S~ in visual) and
+  [[https://github.com/redguardtoo/evil-matchit][evil-matchit]] (~%~ between tags and keywords).
+- A ~SPC~ leader in normal, visual and motion states, its prefixes named by
+  the built-in which-key. See [[#the-leader-key][The leader key]].
+
+** The user file
+[[file:user-defaults.el][user-defaults.el]], copied to =lisp.d/user.el= on the first start
+
+Not a module: the template of your user file, which loads after every module
+(see [[#your-own-lisp-lispd][Your own Lisp: lisp.d]]). It holds the configuration's choices of taste
+that you may not share.
+
+Features:
+- [[https://github.com/bbatsov/crux][crux]], ten years of muscle memory: a smarter ~C-g~, ~C-a~ to the first
+  non-blank character, ~C-o~ to open an indented line below, ~C-<tab>~ and
+  ~C-x C-o~ (~C-c C-o~) for the other window or the last buffer, ~C-c d~ and
+  ~C-c D~ to duplicate, ~C-c k~ (~C-c C-k~) to kill the whole line. It is not
+  loaded when the Evil module is.
+- Commented examples: another pair of themes, a font and size, a
+  translucent frame, your own keys, a package of your own, a module's
+  package changed after the fact.
 
 ** Libraries
 Small local libraries in =lib/=, code rather than configuration, loaded with
@@ -2547,7 +2688,7 @@ The keywords used here, and when:
 | =:mode=       | associate file names with a mode                     | a file type Emacs doesn't know                 |
 | =:commands=   | autoload commands the package forgot                 | rare                                           |
 | =:after=      | wait for another package                             | a package that extends another                 |
-| =:disabled=   | skip the whole form                                  | turning a package off without deleting it      |
+| =:disabled=   | skip the whole form                                  | in a fork; else =boot-disabled-packages=        |
 
 The [[https://www.gnu.org/software/emacs/manual/html_mono/use-package.html][use-package manual]] (~C-h i~, /use-package/) has the rest.
 
@@ -2590,7 +2731,12 @@ of Emacs itself go in a form: =(use-package emacs :ensure nil ...)=, or the
 built-in package they belong to (=(use-package dired :ensure nil ...)=).
 
 Then add the module to the manifest in =init.el=, where it belongs in the
-order, and to the parse check in =CLAUDE.md=.
+order, and to the parse check in =CLAUDE.md=. An optional module (one that
+loads only when asked for, like =init-evil=) goes at the end of the manifest
+and in =boot-optional-modules=.
+
+For your own use, a file in =lisp.d/= is simpler: no manifest line, no
+=provide=, and it loads after every module.
 
 ** Anatomy of a library
 A library is code that grew too big, or too general, for a module's
@@ -2650,16 +2796,23 @@ A module loads it with:
 ** The loading process here
 1. =early-init.el= turns package.el off.
 2. =init.el= loads =~/.personal.el=, then each module of the manifest with
-   =require=, recording its time and any error in =boot-log=.
+   =require=, recording its time and any error in =boot-log=. Modules that
+   =~/.personal.el= disables, or optional ones it does not enable, are
+   skipped and listed in =boot-skipped=; =use-package= forms of
+   =boot-disabled-packages= do nothing.
 3. A module's =use-package= forms with =:ensure= are queued by Elpaca: the
    whole form, =:init= included. =boot= waits for the queue after each module,
    so a module's forms have all run before the next module loads, and the
    order of the manifest is the order things happen.
 4. Forms without =:ensure= (built-ins, =lib/=) run at once, as Emacs reads them.
-5. At the end of init, =elpaca-wait= waits for everything still queued, then
+5. After the manifest, =boot-lisp= loads every =.el= file of =lisp.d/=, in
+   alphabetical order, each logged as =lisp.d/NAME= (creating =lisp.d/user.el=
+   from =user-defaults.el= first if it is missing).
+6. At the end of init, =elpaca-wait= waits for everything still queued, then
    =elpaca-after-init-hook= runs.
 
-So a module may rely on the modules before it, never on the ones after. The
+So a module may rely on the modules before it, never on the ones after, and
+=lisp.d/= may rely on all of them. The
 order that matters today: =init-defaults= before =init-elpaca= (so everything
 can override better-defaults), and =:ensure= only after =init-elpaca=.
 
@@ -2760,6 +2913,11 @@ which would override =~/.personal.el=. Give it a =defvar= with a neutral
 default and a docstring, and a commented line in =personal-example.el=.
 Passwords and tokens go in =~/.authinfo=, read through auth-source.
 
+A choice of taste that a user may well not share (crux's takeover of ~C-g~,
+~C-a~, ~C-o~ and friends) goes in =user-defaults.el=, not in a module. A
+change there reaches existing users only through =M-x boot-user-file-diff=,
+so say so in the commit message.
+
 *** Optional layers stay optional
 A language server, a linter, a debug adapter, a program on PATH: use it when
 it is there, fall back when it isn't, and never complain at startup. A new
@@ -2850,7 +3008,8 @@ conventions, it says so below.
 | ~C-c~ and other punctuation                | minor modes                                                |
 
 Never bind ~C-h~ after a prefix (it lists the prefix's keys), nor a sequence
-ending in ~ESC~ or ~C-g~ (crux's ~C-g~ is the one deliberate exception).
+ending in ~ESC~ or ~C-g~ (crux's ~C-g~, in =user-defaults.el=, is the one
+deliberate exception).
 
 *** Function key meanings
 | Key     | Meaning, everywhere                         |
@@ -3022,8 +3181,8 @@ Before sending a change, every file must parse, and a library must
 byte-compile cleanly:
 
 #+BEGIN_SRC sh
-  # init.el, every module, and the template parse
-  for f in init.el modules/init-*.el personal-example.el; do
+  # init.el, every module (init-evil.el too), and the templates parse
+  for f in init.el modules/init-*.el personal-example.el user-defaults.el; do
     emacs -Q --batch --eval \
       "(with-temp-buffer (insert-file-contents \"$f\") (emacs-lisp-mode) (check-parens))"
   done
@@ -3071,12 +3230,14 @@ Magit's commit buffer (~c c~) helps you keep to it.
 Read the [[#modules-tutorial][Modules tutorial]] first. A new concern gets a new module:
 =modules/init-NAME.el= with the standard header, a line in the manifest of
 =init.el=, a line in the parse check of =CLAUDE.md=, and an entry in [[#modules][Modules]].
-A package for an existing concern goes in that concern's module.
+An optional module goes at the end of the manifest and in
+=boot-optional-modules=. A package for an existing concern goes in that
+concern's module; a choice of taste goes in =user-defaults.el=.
 
 A module must earn its place: built-ins first, and a third-party package
 only when no built-in does the job, or does it much worse. A module that
-only installs a package with no configuration is better as a line in your
-own =~/.personal.el= hook or your fork.
+only installs a package with no configuration is better as a form in your
+own =lisp.d/= or your fork.
 
 ** Contributing a language
 A language has everything the others have when it has the pieces of the
@@ -3086,8 +3247,9 @@ line in each of =my/dape-adapters=, =my/dape-fetchers= and
 =my/debug-plain-debuggers=, and its rows in this manual's tables.
 
 ** Contributing a key binding
-Your own keys go in your fork's modules, or in =~/.personal.el= (with
-=keymap-global-set=, since it loads before the packages). A key worth sharing:
+Your own keys go in your user file, =lisp.d/user.el= (with
+=keymap-global-set=; it loads after the modules, so your keys win), or in
+your fork's modules. A key worth sharing:
 read the [[#key-bindings-conventions][Key bindings conventions]] to find its place, and *always* document
 it here, in the same commit.
 
@@ -3128,94 +3290,72 @@ Indentation is tested the way it was proven: a demo file in the language's
 hard cases, typed key by key in Emacs, until the copy matches the original.
 
 * Vim users
-** Sorry, not right now
-This configuration is holy mode only, on purpose: Emacs keys, no Evil, no
-leader key. Supporting two ways of doing everything, Emacs's and Vim's,
-means every key, every module and every page of this manual twice, and the
-project is not big enough, nor has it the users, to do both well. Rather
-than do Vim badly, it doesn't do it.
+This configuration speaks Emacs keys by default, and Vim keys when you ask:
+=modules/init-evil.el= is an optional module, off unless you turn it on.
+The rest of this manual uses the Emacs keys; with Evil on, the function keys,
+~C-c l~ and most other chords still work as written.
 
-You have two good roads.
-
-** Build an Evil module
-Everything in this manual applies: write an =init-evil.el= module, following
-the [[#modules-tutorial][Modules tutorial]], with the packages Spacemacs and Doom build on:
-
-- [[https://github.com/emacs-evil/evil][evil]] -- Vim's modal editing for Emacs.
-- [[https://github.com/emacs-evil/evil-collection][evil-collection]] -- Vim keys for Magit, dired, help and many more modes.
-- [[https://github.com/emacs-evil/evil-surround][evil-surround]] -- vim-surround.
-- [[https://github.com/noctuid/general.el][general]] -- a leader key (~SPC~), Spacemacs style.
-- =which-key= -- built into Emacs: =(which-key-mode 1)= shows what follows
-  ~SPC~.
-
-A starting point (a sketch, not maintained here):
+** Turn on the Evil module
+In =~/.personal.el= (start from =personal-example.el=, see [[#the-personal-file][The personal file]]):
 
 #+BEGIN_SRC emacs-lisp
-  ;;; init-evil.el --- Vim keys, for those who want them -*- lexical-binding: t; no-byte-compile: t; -*-
-
-  ;;; Commentary:
-  ;;
-  ;; Evil and friends.  Add init-evil to the manifest in init.el, after
-  ;; init-lisp.
-
-  ;;; Code:
-
-  (use-package evil
-    :ensure t
-    :demand t                       ; the editing style, from the start
-    :init
-    (setq evil-want-keybinding nil  ; evil-collection binds the other modes
-          evil-want-C-u-scroll t
-          evil-undo-system 'undo-redo)
-    :config
-    (evil-mode 1))
-
-  (use-package evil-collection
-    :ensure t
-    :after evil
-    :config
-    (evil-collection-init))
-
-  (use-package evil-surround
-    :ensure t
-    :after evil
-    :config
-    (global-evil-surround-mode 1))
-
-  (use-package general
-    :ensure t
-    :after evil
-    :config
-    (general-create-definer my/leader
-      :states '(normal visual motion)
-      :keymaps 'override
-      :prefix "SPC")
-    (my/leader
-      "f f" #'find-file
-      "p f" #'project-find-file
-      "b b" #'switch-to-buffer
-      "g s" #'magit-status))
-
-  (use-package which-key
-    :ensure nil
-    :demand t
-    :config
-    (which-key-mode 1))
-
-  (provide 'init-evil)
-  ;;; init-evil.el ends here
+  (setq boot-enabled-modules '(init-evil))
 #+END_SRC
 
-Expect to adjust: some keys here (~C-a~, ~C-o~, ~C-g~ from crux, paredit's) mean
-something else in Vim, and the code keys live on ~C-c~, which a leader can
-point at. Share it if it grows good; it may become a module here one day.
+and restart Emacs. Elpaca installs Evil and its friends on that start.
+=boot-log= then has an =init-evil= entry; without the line it is in
+=boot-skipped=. Remove the line and restart to go back to Emacs keys.
 
-** Or try Spacemacs or Doom
-If you want Vim keys done thoroughly, by people who have spent years on
-them, use a distribution built for it: [[https://www.spacemacs.org][Spacemacs]] (Vim, Emacs or hybrid
-style, with a manual this one owes its shape to) or [[https://github.com/doomemacs/doomemacs][Doom Emacs]] (fast, Vim
-first, beautifully engineered). Both are excellent, and you can come back
-here for ideas: every module is plain =use-package=, easy to borrow.
+** What it brings
+- [[https://github.com/emacs-evil/evil][Evil]], Vim's keys and states, with undo through Emacs's own =undo-redo=
+  (~u~ and ~C-r~).
+- ~C-u~ stays Emacs's universal argument, which this configuration's keys
+  rely on (~C-u F5~, ~C-u F7~, ~C-u M-/~); scroll up with ~C-b~.
+- ~C-z~ switches between Vim and Emacs keys in any buffer.
+- [[https://github.com/emacs-evil/evil-collection][evil-collection]]: Vim keys in Magit, Dired, help, the minibuffer, the
+  shells and most other built-in and popular modes.
+- [[https://github.com/linktohack/evil-commentary][evil-commentary]] (~gc~), [[https://github.com/emacs-evil/evil-surround][evil-surround]] (~ys~, ~cs~, ~ds~; ~S~ in visual) and
+  [[https://github.com/redguardtoo/evil-matchit][evil-matchit]] (~%~ between tags and keywords, not only brackets).
+- A ~SPC~ leader, below.
+- Everything else keeps its Emacs key: ~F1~ to ~F12~, ~C-`~ for the commander,
+  ~C-c l~ for the code keys, ~M-/~ for AI completion.
+- Buffers with keys of their own (the embr browser, the Jellyfin galleries,
+  mpv) start in Emacs keys; ~C-z~ switches.
+- paredit stays on in Lisp buffers and works in insert state.
+- crux, from the user file, is not loaded: ~C-g~, ~C-a~ and ~C-o~ keep their
+  Vim and Emacs meanings.
+
+It was tested feature by feature in a throwaway Emacs.
+
+** The leader key
+~SPC~ in normal, visual and motion states, with the built-in which-key naming
+each prefix as you type. ~SPC SPC~ is ~M-x~.
+
+| Prefix    | For      | Keys                                                                       |
+|-----------+----------+----------------------------------------------------------------------------|
+| ~SPC f~   | files    | ~f~ find, ~r~ recent, ~s~ save, ~d~ Dired here                             |
+| ~SPC b~   | buffers  | ~b~ switch, ~k~ kill, ~i~ ibuffer                                          |
+| ~SPC p~   | project  | ~p~ switch, ~f~ find file, ~s~ search, ~d~ Dired, ~c~ compile              |
+| ~SPC s~   | search   | ~s~ this buffer, ~p~ the project                                           |
+| ~SPC w~   | windows  | ~w~ other, ~v~ split right, ~s~ split below, ~d~ delete, ~o~ only this one |
+| ~SPC g~   | git      | ~g~ Magit, ~b~ blame                                                       |
+| ~SPC t~   | terminal | ~t~ eat here, ~s~ a shell here                                             |
+| ~SPC c~   | code     | ~c~ compile (~F5~), ~d~ debug (~F7~), ~b~ breakpoint (~F9~)                |
+| ~SPC h~   | help     | ~h~ this manual (~F1~), ~f~ function, ~v~ variable, ~k~ key                |
+| ~SPC e~   | Emacs    | ~u~ your user file, ~d~ diff it with the template, ~p~ your personal file, ~r~ reload a module |
+| ~SPC q~   | quit     | ~q~ quit Emacs                                                             |
+
+The table lives in =my/evil-leader-keys= in =modules/init-evil.el=; add your
+own leader keys from =lisp.d/= with =evil-define-key= on ~<leader>~.
+
+** Spacemacs and Doom
+We love [[https://www.spacemacs.org][Spacemacs]] and [[https://github.com/doomemacs/doomemacs][Doom Emacs]]. They did the ~SPC~ leader first, and
+the leader here follows their lead. If you want a full Evil distribution,
+Vim keys done thoroughly across everything by people who have spent years
+on them, use one of them: Spacemacs (Vim, Emacs or hybrid style, with a
+manual this one owes its shape to) or Doom (fast, Vim first, beautifully
+engineered). Both are excellent, and every module here is plain
+=use-package=, easy to borrow from either side.
 
 * Thank you
 To [[https://www.spacemacs.org][Spacemacs]], first and especially: for years of inspiration and support,

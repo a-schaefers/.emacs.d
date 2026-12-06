@@ -12,14 +12,16 @@ MCP (emacs-os-mcp). `README.org` states the philosophy; read it.
 Layout:
 
 - `early-init.el` -- turns off package.el for Elpaca; must stay separate.
-- `init.el` -- the `boot` macro, `boot-reload` and the module manifest.
+- `init.el` -- the `boot` macro, `boot-reload`, the module manifest, and
+  the switches for what loads (below).
 - `modules/` -- the configuration, one file per concern
   (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
   `init-completion.el`, `init-review.el`, `init-code.el`, `init-web.el`,
   `init-langs.el`, `init-lsp.el`, `init-dap.el`, `init-lisp.el`,
-  `init-comms.el`, `init-media.el`, `init-ai.el`);
-  `use-package` forms only.
+  `init-comms.el`, `init-media.el`, `init-ai.el`, and `init-evil.el`, which
+  is optional and off unless enabled); `use-package` forms only.
 - `personal-example.el` -- template for `~/.personal.el` (below).
+- `user-defaults.el` -- template for the user's `lisp.d/user.el` (below).
 - `lib/` -- small local libraries (code, not configuration) loaded with
   `:load-path "lib"`:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
@@ -41,6 +43,25 @@ the variables it owns (not even with `:custom` or a `setq` in `:config`,
 which would override it); a new personal setting gets a line in
 `personal-example.el` instead.
 
+What loads is the user's call, in `~/.personal.el`: `boot-disabled-modules`
+skips modules of the manifest, `boot-disabled-packages` turns `use-package`
+forms off by name (a default `:if` that `boot-disable-packages` adds to
+`use-package-defaults`; Elpaca still installs an `:ensure`d one), and
+`boot-enabled-modules` turns on the modules in `boot-optional-modules`
+(`init-evil`). `boot-skipped` lists what did not load; `boot-loaded-p`
+asks whether a module did.
+
+The user has the last word: every `.el` file in `lisp.d/`
+(`boot-lisp-directory`, untracked) loads after all the modules, in
+alphabetical order, logged in `boot-log` as `lisp.d/NAME` and reloadable
+with `boot-reload`. On the first start `user-defaults.el` is copied to
+`lisp.d/user.el`; after an update `M-x boot-user-file-diff` compares the
+two. Taste that a user may well not share (crux's takeover of `C-g`,
+`C-a`, `C-o` and friends) goes in `user-defaults.el`, not in a module, and
+anything there must work when the user deletes it. A change to
+`user-defaults.el` reaches existing users only through that diff: say so
+when you make one.
+
 A language's house indentation style is a mode hook function named
 `my/MODE-style` plus indent options set in `:custom` (names containing
 "indent"). Keep to that: `house-style` finds them by those names, so F6
@@ -57,7 +78,8 @@ Modules: `init-NAME.el` provides `init-NAME`, with the standard header
 A change goes in the module for that concern; a new concern gets a new module
 and a line in the manifest. Order matters: `defaults` loads before `elpaca`
 (so later modules can override better-defaults), and only modules after
-`elpaca` may use `:ensure`.
+`elpaca` may use `:ensure`. An optional module goes at the end of the
+manifest and in `boot-optional-modules`.
 
 ## Working here (MANDATORY)
 
@@ -140,7 +162,9 @@ for f in init.el \
          modules/init-comms.el \
          modules/init-media.el \
          modules/init-ai.el \
-         personal-example.el; do
+         modules/init-evil.el \
+         personal-example.el \
+         user-defaults.el; do
   emacs -Q --batch --eval "(with-temp-buffer (insert-file-contents \"$f\") (emacs-lisp-mode) (check-parens))"
 done
 
@@ -203,7 +227,7 @@ Where this config differs from package conventions, it says so below.
 - `C-c CTRL-CHAR`, `C-c DIGIT` and `C-c { } < > : ;` are for major modes;
   `C-c` plus other punctuation is for minor modes.
 - Never bind `C-h` after a prefix, or sequences ending in `ESC` or `C-g`
-  (crux's `C-g` remap in `init-lisp` is the owner's choice).
+  (crux's `C-g` remap in `user-defaults.el` is the owner's choice).
 
 ### Docstrings
 

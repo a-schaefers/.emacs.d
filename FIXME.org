@@ -11,3 +11,11 @@
 | Package versions not locked by default                                      | Medium     |
 | Custom indentation maintenance                                              | Low-medium |
 | Increasing number of dependencies                                           | Low-medium |
+
+* Scores
+
+| Area              | Score (of 10) |
+|-------------------+---------------|
+| Reproducibility   |           7.0 |
+| Security          |           6.5 |
+| Automated testing |           6.0 |

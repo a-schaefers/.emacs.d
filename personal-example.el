@@ -8,7 +8,9 @@
 ;; is optional: without the file, Emacs boots with neutral defaults.
 ;;
 ;; It loads before Elpaca: set variables and hooks here, no `use-package'
-;; with `:ensure'.  Passwords and tokens never go here; they go in
+;; with `:ensure'.  It decides what loads; what you change after the
+;; modules goes in lisp.d/ instead, starting with lisp.d/user.el (see
+;; user-defaults.el), which loads last and has the last word.  Passwords and tokens never go here; they go in
 ;; ~/.authinfo, which the modules read through auth-source.
 ;;
 ;; Mail has its own file, as Gnus has ~/.gnus.el: Wanderlust loads ~/.wl
@@ -31,6 +33,19 @@
 ;;         wl-fcc "%Sent")
 
 ;;; Code:
+
+;;;; What loads
+
+;; Modules of init.el's manifest to skip, for example mail and media:
+;; (setq boot-disabled-modules '(init-comms init-media))
+
+;; Packages to skip: their `use-package' forms do nothing (Elpaca still
+;; installs one that a form `:ensure's).  The name is the form's:
+;; (setq boot-disabled-packages '(minuet spacious-padding))
+
+;; Optional modules to load.  init-evil gives Vim keys with a SPC leader
+;; (see modules/init-evil.el); it also drops crux from the user file.
+;; (setq boot-enabled-modules '(init-evil))
 
 ;;;; Who you are
 
