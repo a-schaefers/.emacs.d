@@ -29,8 +29,8 @@ built for that, not for typing code by hand.
 - *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
   live image no language server can give.
 - *Language servers and linters when they're there, never required.* Open
-  a file: if its language server is on PATH, Eglot starts with it, no
-  setup; diagnostics show on their line as you type, the server's docs in
+  a file of your own: if its language server is on PATH, Eglot starts
+  with it, no setup; diagnostics show on their line as you type, the server's docs in
   a box above the code. If none is, nothing breaks and nothing complains. A
   new machine needs git and a C compiler; tree-sitter grammars build
   themselves (see [[*Language servers and linters][Language servers and linters]]).
@@ -81,7 +81,8 @@ dape), on one condition: used when they're on the machine, never needed.
 - *It just works when a server is there.* Open a file: if its language
   server is on PATH (clangd, rust-analyzer, gopls, pyright,
   bash-language-server and a dozen more languages, several servers tried
-  for most), Eglot starts. Nothing to set up per project, and a server
+  for most), Eglot starts, in the directories you trust
+  (=trusted-content=). Nothing to set up per project, and a server
   installed while Emacs runs serves the next file. =F7= debugs the same
   way, in every language here: a debug adapter when one is installed,
   and the first =F7= offers to fetch a missing one (delve, debugpy,
@@ -349,7 +350,10 @@ files open in lisp-mode.
 
 =F6= switches every language to Emacs's own defaults for its tree-sitter
 mode, and back. Open buffers switch at once and their text is left alone
-(=C-x h TAB= reindents one).
+(=C-x h TAB= reindents one). Only the indentation settings change in
+them: a buffer keeps its language server, its minor modes, a
+=compile-command= of its own, and whatever the project's =.dir-locals.el=
+set.
 
 *** Why not leave it to the formatters?
 
@@ -420,7 +424,8 @@ The first =M-.= in a project tags its files, and every save keeps the tags
 current (etags-regen-mode). Universal Ctags does the tagging when it's
 installed (=pacman -S ctags=) and knows JS, TS, shell and more; otherwise
 Emacs's own etags. The tags files live in the temp directory, never in the
-project. Tags know names, not types: five methods called =spin=, and =M-.=
+project, in a directory of your own that no one else can read (a tags file
+holds lines of the source). Tags know names, not types: five methods called =spin=, and =M-.=
 asks which.
 
 ** Language servers and linters
@@ -428,6 +433,15 @@ asks which.
 Install a language server and it's used: Eglot starts on the next file of
 its language, with no setup per project. Without one the same keys fall
 back, so nothing is lost but precision.
+
+A server starts by itself only in the directories you list in
+=trusted-content= (in =~/.personal.el=, see =personal-example.el=). It is
+handed the whole project, and many run what the project holds:
+rust-analyzer runs a crate's build scripts and macros, others load its
+plugins, its build files, or the compiler its configuration names. So a
+checkout you only mean to read opens without one, the echo area says so
+once, and the keys fall back as if none were installed. =C-c l l= there
+asks, then starts the server anyway.
 
 | C, C++       | clangd (=pacman -S clang=), ccls                                               |
 | Rust         | rust-analyzer, checking with clippy when it's installed                        |
@@ -471,8 +485,8 @@ bash-language-server does), ruff or pyflakes for Python, rubocop for Ruby,
 luacheck for Lua, clippy for Rust. Emacs runs a linter only on code you
 trust, since a linter can run the code it checks. Shellcheck, ruff and
 pyflakes only read it, so they run anywhere; the others run in the
-directories you list in =trusted-content= (in =~/.personal.el=, see
-=personal-example.el=), and so do the Emacs Lisp checks.
+directories you list in =trusted-content=, as the servers do, and so do
+the Emacs Lisp checks.
 
 ** Compile or run
 
