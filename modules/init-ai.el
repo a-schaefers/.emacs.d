@@ -31,7 +31,6 @@
 ;;   F12      show or hide it from anywhere (selects it if in another window)
 ;;   `        drop it down from the top of the frame, Quake-style, and back
 ;;            up (C-u ` types a real backtick)
-;;            a reply peeks in the same way without the focus; ` goes in
 ;;   RET      send the line            M-p / M-n  history
 ;;   C-c C-c  interrupt it (Escape too, while it thinks)
 ;;   C-c C-a  answer its question or permission prompt (/answer)
@@ -69,10 +68,6 @@ With a prefix argument it types a real backtick instead."
       (emacs-os-commander-drop-down)))
   :bind (("<f12>" . emacs-os-commander-toggle)
          ("`" . my/commander-drop-down-or-backtick))
-  :custom
-  ;; A reply slides the drop-down in without taking the focus; no
-  ;; desktop notifications (emacs-os-commander-notify stays mode-line).
-  (emacs-os-commander-drop-down-on-reply t)
   :init
   (setq initial-buffer-choice #'emacs-os-commander-buffer))
 
