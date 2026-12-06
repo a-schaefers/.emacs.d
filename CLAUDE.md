@@ -25,7 +25,7 @@ Layout:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
   `env-manager.el`, `better-shell-lite.el`, `house-style.el` (F6: the
   house indentation style or Emacs's defaults), `eglot-autostart.el`
-  (starts Eglot when a language server is on PATH).
+  (starts Eglot when a language server is on PATH, in trusted content).
 
 The startup buffer, the emacs-os commander (a comint REPL to the Workbench
 orchestrator), is its own package in `~/repos/emacs-os-commander`, loaded
@@ -88,7 +88,8 @@ tools, the habits, env-manager) is in the owner's global
 
 - Language servers and linters are optional layers, never requirements
   (`init-lsp`). Eglot starts only when a server is on PATH
-  (`eglot-autostart-servers`); a linter runs only when it is on PATH, and
+  (`eglot-autostart-servers`) and the file is in `trusted-content`: a
+  server may run project code. A linter runs only when it is on PATH, and
   only one that never runs project code runs outside `trusted-content`.
   Every code key works with and without a server: it dispatches to Eglot
   when the server has the capability and falls back to tags, ripgrep, the

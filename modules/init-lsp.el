@@ -3,8 +3,9 @@
 ;;; Commentary:
 ;;
 ;; A language server and a linter are used when they are on the machine,
-;; and never needed.  Open a file: if its language's server is on PATH,
-;; Eglot starts (lib/eglot-autostart.el), and the keys below ask it, with
+;; and never needed.  Open a file: if its language's server is on PATH
+;; and the file is in `trusted-content' (set in ~/.personal.el), Eglot
+;; starts (lib/eglot-autostart.el), and the keys below ask it, with
 ;; completion as you type (corfu) and its documentation in a box above
 ;; the code as you type (eldoc-box), not in the echo area.  If none is,
 ;; the same keys fall back to what works anywhere: tags, ripgrep, the
@@ -12,7 +13,9 @@
 ;; Diagnostics come from the server, or from a linter on PATH, and show on
 ;; their line as you type (sideline): shellcheck and ruff or pyflakes
 ;; anywhere; rubocop, luacheck and clippy, which run project code, only
-;; in `trusted-content' (set in ~/.personal.el).
+;; in `trusted-content'.  A server waits for it too: rust-analyzer runs a
+;; crate's build scripts, and others load what a project brings.  In a
+;; checkout that is not yours to trust, C-c l l asks, then starts one.
 ;;
 ;; The keys, SLIME's where SLIME has one:
 ;;
@@ -27,6 +30,8 @@
 ;;   C-c l r      rename            C-c l f    format (region or buffer)
 ;;   C-c l a      code actions      C-c l o    organize imports
 ;;   C-c l t      type definition   C-c l l    which server, or start one
+;;                                             (asks first, outside
+;;                                             `trusted-content')
 ;;   C-c l q      stop the server   C-c l s    restart it
 ;;   TAB          with a server: indent, or complete when indented;
 ;;                C-M-i completes anywhere, M-/ asks the AI (init-ai)
@@ -130,14 +135,19 @@ one, a query-replace of the whole word in every file of the project
 With the language server's formatter when it has one (clang-format,
 rustfmt, ...); without, indent with the indentation rules."
     (interactive)
-    (let ((begin (if (use-region-p) (region-beginning) (point-min)))
-          (end (if (use-region-p) (region-end) (point-max))))
-      (if (my/lsp-capable-p (if (use-region-p)
-                                :documentRangeFormattingProvider
-                              :documentFormattingProvider))
-          (eglot-format begin end)
-        (indent-region begin end)
-        (message "Indented (no language server formatter)"))))
+    (cond ((and (use-region-p)
+                (my/lsp-capable-p :documentRangeFormattingProvider))
+           (eglot-format (region-beginning) (region-end)))
+          ;; The buffer, asked for as a whole: a formatter that takes no
+          ;; range still formats the document.
+          ((and (not (use-region-p))
+                (my/lsp-capable-p :documentFormattingProvider))
+           (eglot-format-buffer))
+          (t
+           (if (use-region-p)
+               (indent-region (region-beginning) (region-end))
+             (indent-region (point-min) (point-max)))
+           (message "Indented (no language server formatter)"))))
   (defun my/lsp-only (feature)
     "Signal that FEATURE needs a language server, and how to see why."
     (user-error "%s needs a language server, and none runs for %s (C-c l l)"
@@ -189,6 +199,7 @@ Without a language server, every use of the name (ripgrep or tags)."
       (my/lsp-only "The type hierarchy")))
   (defun my/lsp-status ()
     "Say which language server runs here; start one if it should.
+Outside `trusted-content', where none starts by itself, ask first.
 When none is found, say which programs this mode looks for."
     (interactive)
     (cond
@@ -201,7 +212,16 @@ When none is found, say which programs this mode looks for."
                                   " "))
                      (jsonrpc-name server)))))
      ((eglot-autostart-server)
-      (call-interactively #'eglot))
+      (let ((server (eglot-autostart-server)))
+        ;; Outside `trusted-content' no server starts by itself; here
+        ;; the answer is the decision to trust this one.
+        (when (or (eglot-autostart-trusted-p)
+                  (y-or-n-p
+                   (format "%s is not in trusted-content; start %s on it? "
+                           (abbreviate-file-name default-directory)
+                           (eglot-autostart--program server))))
+          (eglot-autostart--register major-mode server)
+          (call-interactively #'eglot))))
      (t
       (let ((entry (eglot-autostart--entry major-mode)))
         (message "No language server for %s here%s; the tags, manual and \
@@ -296,10 +316,11 @@ Return nil if the buffer has no #! line."
     "Turn on Flymake in this file if a linter for its language is on PATH.
 For `prog-mode-hook'.  Not where a language server is about to start:
 it turns Flymake on itself, with its own diagnostics (bash-language-server
-runs shellcheck, rust-analyzer clippy)."
+runs shellcheck, rust-analyzer clippy).  Outside `trusted-content' none
+does, so the linter it is."
     (when-let* (((and buffer-file-name (not (file-remote-p buffer-file-name))))
                 ((not (and (bound-and-true-p eglot-autostart-mode)
-                           (eglot-autostart-server))))
+                           (eglot-autostart-server-here))))
                 (linter (my/linter))
                 ((my/linter-setup linter)))
       (flymake-mode 1)))

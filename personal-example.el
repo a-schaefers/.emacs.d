@@ -59,10 +59,13 @@
 
 ;;;; Trusted code
 
-;; Directories whose code Flymake may run to check it: rubocop, luacheck,
-;; clippy, gcc and the Emacs Lisp byte-compiler run nowhere else
-;; (shellcheck, ruff and pyflakes only read, and run everywhere).  Only
-;; your own code: a checker runs what a stranger's repository says.
+;; Directories whose code may be run to check it.  Language servers start
+;; by themselves nowhere else (rust-analyzer runs a crate's build scripts,
+;; others load what a project brings), and neither do rubocop, luacheck,
+;; clippy, gcc and the Emacs Lisp byte-compiler (shellcheck, ruff and
+;; pyflakes only read, and run everywhere).  Only your own code: a server
+;; or a checker runs what a stranger's repository says.  Without this
+;; line nothing is trusted, and C-c l l asks before it starts a server.
 ;; (setq trusted-content '("~/repos/" "~/.emacs.d/"))
 
 ;;;; Local clones
