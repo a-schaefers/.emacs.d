@@ -34,12 +34,13 @@ built for that, not for typing code by hand.
   DeepSeek, or MiMo running locally when offline.
 - *Builtins first.* project.el, transient, tree-sitter, GUD, eww, rcirc.
   A package has to earn its place, be ten years of muscle memory (crux,
-  paredit), or make Emacs a pleasure to live in: the Aporetic font, the Ef
-  themes, a moody mode line and icons in dired. No dashboard: friends
-  don't let friends use dashboard.
+  paredit), or make Emacs a pleasure to live in (see [[*The look][The look]]).
 - *Built to last.* One module per concern, everything =use-package= and
   deferred. A module that fails is logged and skipped while the rest boots;
   =M-x boot-reload= reloads one in the running Emacs.
+- *A modern look.* Room to breathe, the Ef themes in dark or light on
+  =F8=, breadcrumbs in the header line, changed lines in the gutter, a
+  floating command palette, icons and smooth scrolling (see [[*The look][The look]]).
 - *Clone it and it's yours.* Nothing personal is in the repository:
   passwords live in =~/.authinfo=, accounts in each package's own file
   (=~/.wl= for mail), and the rest in =~/.personal.el= (see [[*Make it yours][Make it yours]]).
@@ -117,7 +118,7 @@ Modules, loaded in this order by =boot=:
 
 | defaults   | better-defaults, built-ins, global keys, server                         |
 | elpaca     | package manager; =:ensure= works from here on                           |
-| look       | Aporetic, ef-themes, moody, minions, nerd-icons, frame (themeit)        |
+| look       | fonts, Ef themes, padding, mode and header lines, icons, palette        |
 | env        | env vars, PATH (env-manager)                                            |
 | completion | vertico, orderless, consult                                             |
 | review     | magit, ediff, project.el, shells                                        |
@@ -139,6 +140,30 @@ Libraries in =lib/=:
 | env-manager       | env vars and PATH                                     |
 | better-shell-lite | a shell in the current directory                      |
 | house-style       | =F6=: the house indentation style or Emacs's defaults |
+
+* The look
+
+A modern editor, not a terminal from 1985: the layout borrows NANO Emacs's
+calm (room to breathe, no chrome, quiet lines), the colors are Protesilaos
+Stavrou's Ef themes and the type his Aporetic fonts. All of it lives in
+=modules/init-look.el=.
+
+| frame       | spacious-padding: padding at the frame's edge and around the mode and header lines, 1px lines between windows, 95% opaque   |
+| type        | Aporetic Sans Mono for code; Aporetic Sans, proportional, for Org, Markdown and mail, with tables and code blocks kept mono |
+| colors      | ef-dream, dark; =F8= switches to ef-reverie, its light sibling, and back, disabling the old theme before the new one loads  |
+| code        | all of tree-sitter's highlighting (level 4): calls, properties, operators and brackets in their own colors                  |
+| cursor      | a thin bar; smooth, pixel-precise scrolling with momentum                                                                   |
+| breadcrumbs | the header line of a file shows project › dir › file › function, as IDEs do                                                 |
+| gutter      | diff-hl: thin bars where lines were added, changed or deleted since the last commit, live as you type; in dired too         |
+| mode line   | moody's tabs, minor modes folded into one menu (minions)                                                                    |
+| pulse       | pulsar flashes the line the cursor lands on: after jumps, searches, window switches and the AI's moves                      |
+| palette     | prompts open in a floating box at the frame's center; searches that preview (=C-s=, ripgrep) keep the bottom                |
+| notes       | marginalia beside each candidate: a command's key and docstring, a file's size and date                                     |
+| icons       | nerd-icons in dired and in completion; their font is fetched on first use                                                   |
+| emoji       | in color, from Noto Color Emoji                                                                                             |
+| Org         | org-modern: clean headings, bullets, tables, tags and code blocks                                                           |
+
+No dashboard: friends don't let friends use dashboard.
 
 * Make it yours
 
@@ -550,6 +575,7 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 | =C-c i=      | edit init.el                                            |
 | =F5=         | compile                                                 |
 | =F6=         | indentation: house style or Emacs's defaults            |
+| =F8=         | theme: dark (ef-dream) or light (ef-reverie)            |
 | =C-<return>= | shell in current dir (better-shell-lite)                |
 | =C-c p=      | project prefix (project.el's =C-x p=, plus =C-c p s g=) |
 
