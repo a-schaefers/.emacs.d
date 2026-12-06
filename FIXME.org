@@ -1,0 +1,13 @@
+#+TITLE: FIXME
+
+* Remaining weaknesses
+
+| Issue                                                                       | Severity   |
+|-----------------------------------------------------------------------------+------------|
+| Unrestricted MCP access to the user account                                 | High       |
+| Reliance on instructions rather than enforced isolation for certain secrets | High       |
+| Limited automated regression testing                                        | Medium     |
+| Emacs 31+ requirement restricts adoption                                    | Medium     |
+| Package versions not locked by default                                      | Medium     |
+| Custom indentation maintenance                                              | Low-medium |
+| Increasing number of dependencies                                           | Low-medium |
