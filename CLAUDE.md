@@ -16,14 +16,16 @@ Layout:
 - `modules/` -- the configuration, one file per concern
   (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
   `init-completion.el`, `init-review.el`, `init-code.el`, `init-web.el`,
-  `init-langs.el`, `init-lisp.el`, `init-comms.el`, `init-media.el`, `init-ai.el`);
+  `init-langs.el`, `init-lsp.el`, `init-lisp.el`, `init-comms.el`,
+  `init-media.el`, `init-ai.el`);
   `use-package` forms only.
 - `personal-example.el` -- template for `~/.personal.el` (below).
 - `lib/` -- small local libraries (code, not configuration) loaded with
   `:load-path "lib"`:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
   `env-manager.el`, `better-shell-lite.el`, `house-style.el` (F6: the
-  house indentation style or Emacs's defaults).
+  house indentation style or Emacs's defaults), `eglot-autostart.el`
+  (starts Eglot when a language server is on PATH).
 
 The startup buffer, the emacs-os commander (a comint REPL to the Workbench
 orchestrator), is its own package in `~/repos/emacs-os-commander`, loaded
@@ -84,7 +86,17 @@ tools, the habits, env-manager) is in the owner's global
 
 ## Direction
 
-- No LSP, no linters, no IDE packages. Do not propose them.
+- Language servers and linters are optional layers, never requirements
+  (`init-lsp`). Eglot starts only when a server is on PATH
+  (`eglot-autostart-servers`); a linter runs only when it is on PATH, and
+  only one that never runs project code runs outside `trusted-content`.
+  Every code key works with and without a server: it dispatches to Eglot
+  when the server has the capability and falls back to tags, ripgrep, the
+  language's manual, query-replace or indentation otherwise. A new key
+  goes in `my/code-keys` with both paths. Nothing in the echo area: the
+  server's docs go in eldoc-box, diagnostics on their line (sideline).
+- No lsp-mode, no IDE packages (dap, treemacs, projectile and the like).
+  Do not propose them.
 - Tree-sitter is on, built in (`init-code`): `treesit-enabled-modes` t and
   grammars installed by Emacs itself, pinned, into
   `~/.emacs.d/tree-sitter`. Never rely on distro grammars or treesit-auto.
@@ -113,6 +125,7 @@ for f in init.el \
          modules/init-code.el \
          modules/init-web.el \
          modules/init-langs.el \
+         modules/init-lsp.el \
          modules/init-lisp.el \
          modules/init-comms.el \
          modules/init-media.el \

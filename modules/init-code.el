@@ -2,11 +2,12 @@
 
 ;;; Commentary:
 ;;
-;; Working on code without a language server: tree-sitter highlights and
-;; indents, F5 compiles or runs with links from the errors into the code,
-;; tags jump to definitions, GUD drives gdb, rust-gdb and pdb, and code is
-;; saved clean.  README.org's
-;; "Navigating code" section is the user's guide.
+;; Working on code, with or without a language server: tree-sitter
+;; highlights and indents, F5 compiles or runs with links from the errors
+;; into the code, tags jump to definitions, each language's manual is on
+;; C-c C-d m, GUD drives gdb, rust-gdb and pdb, and code is saved clean.
+;; A language server, when one is installed, adds to this (init-lsp).
+;; README.org's "Navigating code" section is the user's guide.
 
 ;;; Code:
 
@@ -34,7 +35,7 @@
 For `prog-mode-hook'; with `delete-trailing-lines' it also drops blank
 lines at the end of the file."
     (add-hook 'before-save-hook #'delete-trailing-whitespace nil t))
-  ;; For C-c C-d d (below): the name at point, and a command's output.
+  ;; For C-c C-d m (below): the name at point, and a command's output.
   (defun my/dotted-name-at-point ()
     "Return the dotted name at point, like os.path.join, or nil."
     (save-excursion
@@ -167,6 +168,48 @@ holding the columns of a level.  Rules prepended after this come first."
   :custom
   (xref-search-program 'ripgrep))
 
+;; Without a language server, M-? searches the project's files of this
+;; buffer's language, which `semantic-symref' looks up by major mode: it
+;; knows python-mode, not python-ts-mode, so M-? failed in every
+;; tree-sitter mode.  Teach it each mode as a file of it opens: the
+;; patterns of the mode it replaces, else the file's own extension.
+(use-package semantic/symref/grep
+  :ensure nil
+  :defer t
+  :preface
+  (defvar semantic-symref-filepattern-alist)
+  (defun my/symref-patterns (mode)
+    "Return the file name patterns the references search knows for MODE."
+    (or (cdr (assq mode semantic-symref-filepattern-alist))
+        (let (patterns)
+          (dolist (entry auto-mode-alist (nreverse patterns))
+            (when (and (eq (cdr entry) mode)
+                       (string-match "\\\\\\.\\([^\\'>]+\\)\\\\'" (car entry)))
+              (push (concat "*." (match-string 1 (car entry))) patterns))))))
+  (defun my/symref-learn-mode ()
+    "Teach the references search this buffer's mode, if it does not know it.
+For `after-change-major-mode-hook'; nothing until the search has loaded."
+    (when (and (featurep 'semantic/symref/grep)
+               (derived-mode-p 'prog-mode)
+               (not (my/symref-patterns major-mode)))
+      (when-let* ((patterns
+                   (or (when-let* ((from (car (rassq major-mode
+                                                     major-mode-remap-alist))))
+                         (my/symref-patterns from))
+                       (when-let* ((ext (and buffer-file-name
+                                             (file-name-extension
+                                              buffer-file-name))))
+                         (list (concat "*." ext))))))
+        (push (cons major-mode patterns) semantic-symref-filepattern-alist))))
+  (defun my/symref-learn-open-modes ()
+    "Teach the references search the mode of every open buffer."
+    (dolist (buffer (buffer-list))
+      (with-current-buffer buffer
+        (my/symref-learn-mode))))
+  :hook (after-change-major-mode . my/symref-learn-mode)
+  :config
+  (my/symref-learn-open-modes))
+
 ;; M-. M-, M-? in any language without a language server: the first M-.
 ;; in a project tags its files, and saves keep the tags current.  The tags
 ;; files go to the temp directory, not into the projects.  Universal Ctags,
@@ -280,7 +323,7 @@ defaults to its debug binary (build it with cargo build first)."
   (gud-tooltip-mode 1))
 
 ;; Tree-sitter, built in since Emacs 31: highlighting and indentation for
-;; every language that has a tree-sitter mode (still no LSP).  The first
+;; every language that has a tree-sitter mode, server or not.  The first
 ;; file of a language fetches and compiles its grammar (git and a C
 ;; compiler) at the commit Emacs pins, into ~/.emacs.d/tree-sitter, which
 ;; git ignores: a new machine needs only this config.  A grammar that loads
@@ -390,14 +433,15 @@ For `prog-mode-hook'."
   ;; points every mode at its tree-sitter version.
   (customize-set-variable 'treesit-enabled-modes t))
 
-;; C-c C-d d (or C-c C-d C-d), in every language: the documentation for
-;; the symbol at point, in another window.  SLIME's key; init-lisp gives it
-;; to Emacs Lisp.  Here: man pages for C and C++, pydoc for Python, go doc
-;; for Go, the reference manual for Lua and the local rustdoc for Rust.
+;; C-c C-d m, in each language that has one: its own manual for the
+;; symbol at point, in another window: man pages for C and C++, pydoc for
+;; Python, go doc for Go, the reference manual for Lua and the local
+;; rustdoc for Rust.  C-c C-d d (init-lsp) asks the language server first
+;; and falls back to it; init-lisp gives C-c C-d d to Emacs Lisp.
 
 ;; C: Linux kernel style, tabs 8 wide.  C++: 4 spaces a level, access
 ;; labels (public:) at the class's column.  In both, } re-indents the
-;; function it closes, and C-c C-d d is the C library's man page,
+;; function it closes, and C-c C-d m is the C library's man page,
 ;; section 3 (pacman -S man-pages).
 (use-package c-ts-mode
   :ensure nil
@@ -625,13 +669,11 @@ wherever point is on it."
   :hook ((c-ts-mode . my/c-ts-style)
          (c++-ts-mode . my/c++-ts-style))
   :bind (:map c-ts-mode-map
-         ("C-c C-d d"   . my/man-at-point)
-         ("C-c C-d C-d" . my/man-at-point)
+         ("C-c C-d m" . my/man-at-point)
          :map c++-ts-mode-map
-         ("C-c C-d d"   . my/man-at-point)
-         ("C-c C-d C-d" . my/man-at-point)))
+         ("C-c C-d m" . my/man-at-point)))
 
-;; Python: C-c C-d d is pydoc for the name at point, dotted names too
+;; Python: C-c C-d m is pydoc for the name at point, dotted names too
 ;; (os.path.join), from the mode's own interpreter, so a virtualenv's
 ;; packages are found.  It replaces python-describe-at-point on C-c C-d,
 ;; which needs a running Python REPL.
@@ -671,13 +713,12 @@ For `post-self-insert-hook'."
   ;; In :config, not :bind: C-c C-d must stop being a command before it
   ;; can be a prefix.
   (keymap-unset python-base-mode-map "C-c C-d" t)
-  (keymap-set python-base-mode-map "C-c C-d d" #'my/pydoc-at-point)
-  (keymap-set python-base-mode-map "C-c C-d C-d" #'my/pydoc-at-point))
+  (keymap-set python-base-mode-map "C-c C-d m" #'my/pydoc-at-point))
 
-;; Rust: C-c C-d d is the local rustdoc, in eww (browse-url).  A path
+;; Rust: C-c C-d m is the local rustdoc, in eww (browse-url).  A path
 ;; (std::fs::read_to_string) opens its page; a bare name (Vec) the page of
 ;; the item with that name, asking which when several share it.  The
-;; standard library's docs; C-u C-c C-d d looks in the project's instead
+;; standard library's docs; C-u C-c C-d m looks in the project's instead
 ;; (its crate and every dependency, once cargo doc has built them).
 ;; rustdoc's own search page needs JavaScript, which eww lacks, so names
 ;; are found by their page files.
@@ -823,10 +864,9 @@ a function not closed, after a macro) goes a level in from its brace."
   (rust-ts-mode-indent-offset 4)
   :hook (rust-ts-mode . my/rust-ts-style)
   :bind (:map rust-ts-mode-map
-         ("C-c C-d d"   . my/rustdoc-at-point)
-         ("C-c C-d C-d" . my/rustdoc-at-point)))
+         ("C-c C-d m" . my/rustdoc-at-point)))
 
-;; Go: C-c C-d d is go doc for the name at point (fmt.Println, or a name
+;; Go: C-c C-d m is go doc for the name at point (fmt.Println, or a name
 ;; in this package).  It takes C-c C-d from go-ts-mode-docstring, which
 ;; stays on M-x.
 (use-package go-ts-mode
@@ -845,10 +885,9 @@ a function not closed, after a macro) goes a level in from its brace."
   ;; In :config, not :bind: C-c C-d must stop being a command before it
   ;; can be a prefix.
   (keymap-unset go-ts-mode-map "C-c C-d" t)
-  (keymap-set go-ts-mode-map "C-c C-d d" #'my/go-doc-at-point)
-  (keymap-set go-ts-mode-map "C-c C-d C-d" #'my/go-doc-at-point))
+  (keymap-set go-ts-mode-map "C-c C-d m" #'my/go-doc-at-point))
 
-;; Lua: C-c C-d d opens the reference manual of the installed Lua's
+;; Lua: C-c C-d m opens the reference manual of the installed Lua's
 ;; version in eww, at the standard function at point (string.format,
 ;; print).  Online, since Lua ships no local manual.
 (use-package lua-ts-mode
@@ -916,8 +955,7 @@ the lines after it as broken code, which it indents at column 0.  For
   (lua-ts-indent-offset 2)
   :hook (lua-ts-mode . my/lua-ts-style)
   :bind (:map lua-ts-mode-map
-         ("C-c C-d d"   . my/lua-doc-at-point)
-         ("C-c C-d C-d" . my/lua-doc-at-point)))
+         ("C-c C-d m" . my/lua-doc-at-point)))
 
 ;; F6 switches every language between the house style above (what Claude
 ;; writes) and Emacs's own defaults for its tree-sitter mode, and back.

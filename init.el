@@ -175,6 +175,7 @@ running Emacs:
       init-code
       init-web
       init-langs
+      init-lsp
       init-lisp
       init-comms
       init-media

@@ -57,6 +57,14 @@
 ;; Where your repositories live, for Magit and project.el.
 (setq my/projects "~/repos")
 
+;;;; Trusted code
+
+;; Directories whose code Flymake may run to check it: rubocop, luacheck,
+;; clippy, gcc and the Emacs Lisp byte-compiler run nowhere else
+;; (shellcheck, ruff and pyflakes only read, and run everywhere).  Only
+;; your own code: a checker runs what a stranger's repository says.
+;; (setq trusted-content '("~/repos/" "~/.emacs.d/"))
+
 ;;;; Local clones
 
 ;; Build these packages from your own checkouts in ~/repos/NAME instead of

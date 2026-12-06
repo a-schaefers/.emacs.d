@@ -659,8 +659,10 @@ An OFFSET for `treesit-simple-indent-rules', from `column-0'."
   :hook (elixir-ts-mode . my/elixir-ts-style))
 
 ;; Terraform: 2 spaces, as terraform fmt; bracket depth for a line in a
-;; block still being typed.  The package starts eglot (terraform-ls) in
-;; every buffer and formats through it on save: both off, no LSP here.
+;; block still being typed.  The package starts eglot in every buffer,
+;; terraform-ls installed or not, and formats through it on save: both
+;; off; eglot-autostart (init-lsp) starts it when terraform-ls is there,
+;; and C-c l f formats on demand.
 (use-package terraform-ts-mode
   :ensure (:host codeberg :repo "ccbash-oss/terraform-ts-mode")
   :defer t

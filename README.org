@@ -14,9 +14,12 @@ built for that, not for typing code by hand.
   and steps the debugger while I watch. When it needs to see more, we build
   an MCP tool, not install a package. Where that trust starts and stops:
   [[*Trust and security][Trust and security]].
-- *The same keys in every language.* =C-c C-d d= shows the docs, =F5=
-  compiles or runs, =M-.= jumps to the definition, and paredit's keys walk
-  the tree-sitter grammar, in C, Rust, Go, Python, Lua and Lisp alike.
+- *The same keys in every language, server or not.* =C-c C-d d= shows the
+  docs, =F5= compiles or runs, =M-.= jumps to the definition, =C-c l r=
+  renames, and paredit's keys walk the tree-sitter grammar, in C, Rust, Go,
+  Python, Lua and Lisp alike. Where a language server is installed the keys
+  ask it; where none is they still work, from tags, ripgrep and the
+  language's manual.
 - *Indentation proven by typing.* Each language indents as its formatter or
   community writes it (kernel C, rustfmt, gofmt, black, Prettier, dotnet
   format, RuboCop, mix format, terraform fmt), which is how Claude writes
@@ -24,11 +27,12 @@ built for that, not for typing code by hand.
   original, and =F6= switches to Emacs's defaults and back.
 - *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
   live image no language server can give.
-- *Light and portable.* No language servers, no linters, nothing for the
-  editor to install per project. A new machine needs git and a C compiler;
-  tree-sitter grammars build themselves. *The editor's dev dependencies are
-  dead*; the project's toolchain, build, tests and static analysis stay in
-  the project, where =F5=, CI and the agent run them.
+- *Language servers and linters when they're there, never required.* Open
+  a file: if its language server is on PATH, Eglot starts with it, no
+  setup; diagnostics show on their line as you type, the server's docs in
+  a box above the code. If none is, nothing breaks and nothing complains. A
+  new machine needs git and a C compiler; tree-sitter grammars build
+  themselves (see [[*Language servers and linters][Language servers and linters]]).
 - *No single provider.* Frontier models through Claude Code or OpenCode with
   [[https://github.com/a-schaefers/workbench][Workbench]] do the heavy lifting; minuet completes on demand through
   DeepSeek, or MiMo running locally when offline.
@@ -47,26 +51,53 @@ built for that, not for typing code by hand.
 - *Emacs is where I live:* mail, IRC, music, video and the web, all within
   the AI's reach.
 
-* Why no LSP
+* Language servers: used, never needed
 
 This config admits that coding changed for good. Most of the code is
 written by agentic coders now, and my days go to other things: company
 goals, getting a product to market, ideas, architecture, and finding the
 bottlenecks that still need automating. So reviewing code comes first, and
-the IDE stack built around typing it by hand doesn't earn its keep any more.
-From where this config stands, LSP and linters are a way to get stuck in the
-past.
+the IDE stack built around typing code by hand doesn't earn its keep for
+its own sake.
 
-What it uses instead, and why it's enough:
+That used to be the case for no LSP and no linters at all. It went too
+far, and two objections to it are right:
 
-- *Portable, easy, lazy, convenient.* Nothing for the editor to install per
-  language and per project, no servers to keep alive. A new machine needs
-  git and a C compiler. *The editor's dev dependencies are dead.* The
-  project's aren't: its compiler, build system, tests and static analysis
-  matter as much as ever. They belong to the project, not the editor, and
-  they run where they always ran: in its build, in CI, from =F5=, and in
-  the agent's loop, which runs them before I ever review a line.
-- *Exploring a codebase:* Magit, tags and ripgrep are good enough.
+- *Semantic tools serve the agent as much as me.* References that know
+  scope, the type at point, a rename that changes the symbol and not every
+  string that spells it: an agent driving this Emacs over MCP gets them
+  from the same keys I press, and gets them exact where tags and ripgrep
+  guess.
+- *Deterministic checks matter more when an AI writes the code, not less.*
+  A model writes plausible code fast. A linter or a type checker catches
+  the plausible and wrong without guessing, as it's typed, before I review
+  a line.
+
+So both are in, on one condition: used when they're on the machine, never
+needed.
+
+- *It just works when a server is there.* Open a file: if its language
+  server is on PATH (clangd, rust-analyzer, gopls, pyright,
+  bash-language-server and a dozen more languages, several servers tried
+  for most), Eglot starts. Nothing to set up per project, and a server
+  installed while Emacs runs serves the next file.
+- *Nothing breaks when it isn't.* The same keys fall back to what works
+  anywhere: tags for definitions, ripgrep for references, the language's
+  own manual for docs, a query-replace across the project to rename, the
+  indentation rules to format. Diagnostics too: a linter on PATH
+  (shellcheck, ruff, ...) feeds the same display the server would.
+- *The keys never change.* SLIME's and paredit's, with a server, without
+  one, and in Lisp (see [[*Language servers and linters][Language servers and linters]]).
+- *Fast feedback, not a busy editor.* Completion pops up after three
+  letters or a =.=, the docs box rides above what you type, each diagnostic
+  shows on its line, and Emacs idles when you do. Nothing in the echo area.
+- *The project's checks still belong to the project.* Its compiler, build,
+  tests and static analysis run in its build, in CI, from =F5=, and in the
+  agent's loop. The editor's server and linters are a faster first look,
+  not a replacement.
+
+What else it leans on:
+
 - *Debugging:* if the compiler or interpreter is good enough for an LSP to
   report errors from, then it's good enough for an LLM to figure it out,
   through =F5= with its errors linked into the code; plus plain gdb,
@@ -74,22 +105,23 @@ What it uses instead, and why it's enough:
   step through it myself? Hell no: an agent does it right in front of me
   over MCP, setting the breakpoints, stepping the code and
   fixing it, while I watch, or go get another cup of coffee.
-- *Completion & Linting:* LSP completion was always hit or miss, sometimes
-  distracting, and often turned off anyway. hippie-expand is fine, and minuet
-  adds an AI on demand: DeepSeek (through DeepInfra), or MiMo running locally
-  for offline use. Otherwise we are running frontier models via Claude Code
-  CLI or OpenCode CLI with our custom harness extension, [[https://github.com/a-schaefers/workbench][Workbench]], to do
-  all the heavy lifting.
+- *Completion:* the server's, as you type, where one runs; and an AI on
+  demand everywhere: minuet on =M-/= through DeepSeek (on DeepInfra), or
+  MiMo running locally for offline use. The heavy lifting is frontier
+  models via Claude Code CLI or OpenCode CLI with our custom harness
+  extension, [[https://github.com/a-schaefers/workbench][Workbench]].
 - *Isn't Workbench, MCP, tmux and local inference just another stack?*
-  Yes, the complexity moved: to the AI. That's the point. An LSP stack is
-  complexity I carry: a server per language, set up per project and per
-  machine, and when it breaks, it breaks on me. This is one stack for every
-  language and for everything else Emacs does (mail, music, the web), and
-  the AI carries it: the commander starts the orchestrator in tmux, the
-  orchestrator drives Emacs over MCP, and the AI writes the Lisp libraries
-  here and fixes them when they break. My share is reviewing. And none of
-  it is needed to boot: without Workbench Emacs opens as usual, and local
-  inference is only =M-/='s offline fallback.
+  Yes, the complexity moved: to the AI. That's the point. A hand-kept LSP
+  setup is complexity I'd carry: a server configured per language, per
+  project and per machine, and when it breaks, it breaks on me. Here a
+  server starts itself if it's installed, and if it's missing or broken
+  the keys fall back. The one stack is for every language and for
+  everything else Emacs does (mail, music, the web), and the AI carries it:
+  the commander starts the orchestrator in tmux, the orchestrator drives
+  Emacs over MCP, and the AI writes the Lisp libraries here and fixes them
+  when they break. My share is reviewing. And none of it is needed to boot:
+  without Workbench Emacs opens as usual, and local inference is only
+  =M-/='s offline fallback.
 
 It still writes code well. It indents the popular languages the way Claude
 writes them by default, to stay seamless with the most common generated code
@@ -125,6 +157,7 @@ Modules, loaded in this order by =boot=:
 | code       | tree-sitter, indentation, compile (F5), tags, debuggers, saving code    |
 | web        | JSON, YAML, JavaScript, TypeScript, HTML, CSS: as Prettier indents them |
 | langs      | GDScript, C#, Java, Clojure, shell, Docker, Terraform, Ruby, Elixir     |
+| lsp        | language servers and linters when installed, the same keys without      |
 | lisp       | slime, paredit, crux                                                    |
 | comms      | wanderlust, rcirc                                                       |
 | media      | emms, jellyfin, elcava, embr                                            |
@@ -140,6 +173,7 @@ Libraries in =lib/=:
 | env-manager       | env vars and PATH                                     |
 | better-shell-lite | a shell in the current directory                      |
 | house-style       | =F6=: the house indentation style or Emacs's defaults |
+| eglot-autostart   | starts Eglot when a language server is on PATH        |
 
 * The look
 
@@ -243,12 +277,14 @@ and what each connection may say, is decided before the agent gets in:
 
 * Navigating code
 
-No LSP, in any language. Instead:
+The same keys whether a language server runs or not; with one, they ask
+it.
 
 | highlighting | tree-sitter, built into Emacs: every language with a tree-sitter mode uses it (Rust, Go, TypeScript, C, ...)                                                   |
 | indenting    | tree-sitter too, tuned per language to its own style (below)                                                                                                   |
-| writing      | the emacs-os commander (the AI writes the code), and minuet for completion at point, on demand                                                                 |
-| navigating   | ctags for definitions (=M-.= =M-,= =M-?=), consult and ripgrep to find files and search them                                                                   |
+| writing      | the emacs-os commander (the AI writes the code); the server's completion as you type; minuet for completion at point, on demand                                |
+| navigating   | the server, else ctags, for definitions (=M-.= =M-,= =M-?=); consult and ripgrep to find files and search them                                                 |
+| checking     | the server's diagnostics, else a linter's, on their line as you type                                                                                           |
 | reviewing    | Magit, and ediff when it takes two files side by side                                                                                                          |
 | debugging    | mostly the compilers and interpreters themselves, through =F5=: their errors link straight into the code; gdb, rust-gdb and pdb when it takes stepping through |
 
@@ -286,7 +322,7 @@ language's formatter or community writes it).
 | Clojure                 | cljfmt's style, clojure-ts-mode's own                                                                                                                           |
 | Shell (bash and sh)     | 4 spaces: case patterns a level in, their bodies two, getopts =:)=, ={ }= groups; bash-ts-mode uses sh-mode's SMIE, extended                                    |
 | Dockerfile              | instructions at column 0, lines continued with =\= 4 in, a continued =&&= command's arguments 8                                                                 |
-| Terraform               | 2 spaces, as =terraform fmt=; its eglot (terraform-ls) and format on save are off                                                                               |
+| Terraform               | 2 spaces, as =terraform fmt=; no format on save (=C-c l f= formats with terraform-ls)                                                                           |
 | Ruby                    | 2 spaces, as RuboCop: blocks, =case=/=in=, =<<~= heredocs, arrays passed as arguments                                                                           |
 | Elixir                  | 2 spaces, as mix format: =with= and =for= clauses lined up, pipes, maps, =@type= fields                                                                         |
 | GDScript                | tabs, as the Godot editor: RET a level in after a colon, DEL a level out; a closing bracket back at its opener's line                                           |
@@ -322,7 +358,9 @@ how code gets written now.
 ** Documentation
 
 The same key in every language: =C-c C-d d= (or =C-c C-d C-d=, SLIME's key)
-shows the docs for the symbol at point, in another window.
+shows the docs for the symbol at point, in another window. With a language
+server, they're its docs; without, the language's own manual below.
+=C-c C-d m= opens that manual either way.
 
 | Emacs Lisp  | =*Help*=, at once (also in IELM)                                                                                                                                                                                |
 | Common Lisp | SLIME's own                                                                                                                                                                                                     |
@@ -353,11 +391,12 @@ Both match fuzzily as you type: "ut py" or "utpy" finds =pkg/util.py=.
 
 ** Definitions
 
-Tags; Emacs Lisp and SLIME use their own, smarter =M-.=.
+The language server where one runs; tags otherwise. Emacs Lisp and SLIME
+use their own, smarter =M-.=.
 
-| =M-.= | jump to the definition at point            |
-| =M-,= | back                                       |
-| =M-?= | references (a ripgrep search for the name) |
+| =M-.= | jump to the definition at point                                           |
+| =M-,= | back                                                                      |
+| =M-?= | references (the server's, else a ripgrep search for the name); also =M-_= |
 
 The first =M-.= in a project tags its files, and every save keeps the tags
 current (etags-regen-mode). Universal Ctags does the tagging when it's
@@ -365,6 +404,57 @@ installed (=pacman -S ctags=) and knows JS, TS, shell and more; otherwise
 Emacs's own etags. The tags files live in the temp directory, never in the
 project. Tags know names, not types: five methods called =spin=, and =M-.=
 asks which.
+
+** Language servers and linters
+
+Install a language server and it's used: Eglot starts on the next file of
+its language, with no setup per project. Without one the same keys fall
+back, so nothing is lost but precision.
+
+| C, C++       | clangd (=pacman -S clang=), ccls                                               |
+| Rust         | rust-analyzer, checking with clippy when it's installed                        |
+| Go           | gopls                                                                          |
+| Python       | basedpyright, pyright, pylsp, jedi-language-server, ruff                       |
+| Shell        | bash-language-server, which runs shellcheck                                    |
+| JS, TS       | typescript-language-server                                                     |
+| and the rest | Lua, HTML, CSS, JSON, YAML, Java, C#, Ruby, Elixir, Clojure, Terraform, Docker |
+
+The first one found on PATH is used, in that order. =C-c l l= says which
+server runs, or which it looks for; =M-x eglot-autostart-list= shows every
+language on this machine; the table is =eglot-autostart-servers=.
+
+The keys, SLIME's where SLIME has one:
+
+| key                       | with a server                                       | without one                                 |
+|---------------------------+-----------------------------------------------------+---------------------------------------------|
+| =M-.= / =M-,=             | definition / back                                   | tags                                        |
+| =M-?= or =M-_=            | references                                          | a ripgrep search for the name               |
+| =C-c C-d d=               | the server's docs, in a window                      | the language's manual ([[*Documentation][Documentation]])       |
+| =C-c C-d m=               | the language's manual                               | the same                                    |
+| =C-c l r=                 | rename the symbol in every file                     | query-replace the whole word in the project |
+| =C-c l f=                 | format the region or buffer (clang-format, rustfmt) | indent it by the house rules                |
+| =C-c l a= / =C-c l o=     | code actions / organize imports                     | says it needs a server                      |
+| =C-c l t=                 | the type's definition                               | the symbol's definition                     |
+| =C-c C-w c= / =C-c C-w w= | who calls this / what this calls                    | references / says it needs a server         |
+| =C-c C-w i= / =C-c C-w t= | implementations / type hierarchy                    | references / says it needs a server         |
+| =M-n= / =M-p=             | next / previous diagnostic                          | the same, from a linter                     |
+| =C-c !=                   | every diagnostic in the buffer (=C-u=: the project) | the same, from a linter                     |
+| =C-c l l=                 | which server runs                                   | which servers it looks for                  |
+| =C-c l q= / =C-c l s=     | stop / restart the server                           |                                             |
+| =TAB=                     | indent, or complete when the line is indented       | indent                                      |
+
+With a server, as you type: completion pops up after three letters or a
+=.= (corfu), the server's docs ride in a box above the code, and each
+diagnostic shows at the right of its line. Nothing in the echo area.
+
+Without a server, a linter on PATH gives the same diagnostics, the same
+way: shellcheck for shell (=#!/bin/sh= checked as POSIX sh, as
+bash-language-server does), ruff or pyflakes for Python, rubocop for Ruby,
+luacheck for Lua, clippy for Rust. Emacs runs a linter only on code you
+trust, since a linter can run the code it checks. Shellcheck, ruff and
+pyflakes only read it, so they run anywhere; the others run in the
+directories you list in =trusted-content= (in =~/.personal.el=, see
+=personal-example.el=), and so do the Emacs Lisp checks.
 
 ** Compile or run
 
@@ -405,7 +495,9 @@ their symbols from Arch's debuginfod, without asking.
 
 ** Write code in a pinch
 
-minuet, an AI completion on demand:
+Where a language server runs, its completion pops up as you type (see
+[[*Language servers and linters][Language servers and linters]]). Everywhere, minuet, an AI completion on
+demand:
 
 | =M-/=                 | complete at point                                                       |
 | =C-u M-/=             | next backend: DeepSeek on DeepInfra -> MiMo on Ollama (local) -> hippie |
