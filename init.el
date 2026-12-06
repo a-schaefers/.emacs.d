@@ -150,6 +150,7 @@ What happens, tested in the running Emacs:
       init-completion
       init-review
       init-code
+      init-web
       init-lisp
       init-comms
       init-media

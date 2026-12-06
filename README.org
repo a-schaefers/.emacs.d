@@ -70,17 +70,18 @@ deep dive the AI's codebase.
 
 Modules, loaded in this order by =boot=:
 
-| defaults   | better-defaults, built-ins, global keys, server                      |
-| elpaca     | package manager; =:ensure= works from here on                        |
-| look       | font, theme, frame (themeit)                                         |
-| env        | env vars, PATH (env-manager)                                         |
-| completion | vertico, orderless, consult                                          |
-| review     | magit, ediff, project.el, shells                                     |
-| code       | tree-sitter, indentation, compile (F5), tags, debuggers, saving code |
-| lisp       | slime, paredit, crux                                                 |
-| comms      | wanderlust, rcirc                                                    |
-| media      | emms, jellyfin, elcava, embr                                         |
-| ai         | emacs-os-mcp, the emacs-os commander, minuet                         |
+| defaults   | better-defaults, built-ins, global keys, server                         |
+| elpaca     | package manager; =:ensure= works from here on                           |
+| look       | font, theme, frame (themeit)                                            |
+| env        | env vars, PATH (env-manager)                                            |
+| completion | vertico, orderless, consult                                             |
+| review     | magit, ediff, project.el, shells                                        |
+| code       | tree-sitter, indentation, compile (F5), tags, debuggers, saving code    |
+| web        | JSON, YAML, JavaScript, TypeScript, HTML, CSS: as Prettier indents them |
+| lisp       | slime, paredit, crux                                                    |
+| comms      | wanderlust, rcirc                                                       |
+| media      | emms, jellyfin, elcava, embr                                            |
+| ai         | emacs-os-mcp, the emacs-os commander, minuet                            |
 
 A module that fails is logged in =boot-log= and skipped; the rest still
 boots. =M-x boot-reload= reloads one module in the running Emacs.
@@ -143,14 +144,16 @@ typing a demo file key by key in Emacs, in each language's hard cases,
 until the copy came out identical to the original (written as the
 language's formatter or community writes it).
 
-| C           | Linux kernel style: tabs, 8 wide; macros continued with =\=, directives at column 0                                                                             |
-| C++         | 4 spaces, as clang-format: =public:= at the class's column, namespaces not indented, =<<= chains and leading operators aligned, lambdas and member initializers |
-| Rust        | 4 spaces, as rustfmt: =where= clauses, a ={= on its own line, method chains                                                                                     |
-| Go          | tabs, as gofmt                                                                                                                                                  |
-| Python      | 4 spaces, never guessed from the file; brackets as black indents them                                                                                           |
-| Lua         | 2 spaces; long strings and comments left alone                                                                                                                  |
-| Common Lisp | SLIME's indentation, even without a running Lisp: =loop= clauses as CL is written                                                                               |
-| Emacs Lisp  | Emacs's own                                                                                                                                                     |
+| C                       | Linux kernel style: tabs, 8 wide; macros continued with =\=, directives at column 0                                                                             |
+| C++                     | 4 spaces, as clang-format: =public:= at the class's column, namespaces not indented, =<<= chains and leading operators aligned, lambdas and member initializers |
+| Rust                    | 4 spaces, as rustfmt: =where= clauses, a ={= on its own line, method chains                                                                                     |
+| Go                      | tabs, as gofmt                                                                                                                                                  |
+| Python                  | 4 spaces, never guessed from the file; brackets as black indents them                                                                                           |
+| Lua                     | 2 spaces; long strings and comments left alone                                                                                                                  |
+| Common Lisp             | SLIME's indentation, even without a running Lisp: =loop= clauses as CL is written                                                                               |
+| Emacs Lisp              | Emacs's own                                                                                                                                                     |
+| JSON, JS, TS, HTML, CSS | 2 spaces, as Prettier                                                                                                                                           |
+| YAML                    | 2 spaces; RET goes a level in after a key that opens a block, DEL goes back a level                                                                             |
 
 Typing =}= (=end= in Lua) re-indents the whole function it closes. =.cl=
 files open in lisp-mode.
