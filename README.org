@@ -43,8 +43,9 @@ built for that, not for typing code by hand.
   deferred. A module that fails is logged and skipped while the rest boots;
   =M-x boot-reload= reloads one in the running Emacs.
 - *A modern look.* Room to breathe, the Ef themes in dark or light on
-  =F8=, breadcrumbs in the header line, changed lines in the gutter, a
-  floating command palette, icons and smooth scrolling (see [[*The look][The look]]).
+  =F8=, a tab bar of workspaces, breadcrumbs in the header line, changed
+  lines in the gutter, a floating command palette, icons and smooth
+  scrolling (see [[*The look][The look]]).
 - *Clone it and it's yours.* Nothing personal is in the repository:
   passwords live in =~/.authinfo=, accounts in each package's own file
   (=~/.wl= for mail), and the rest in =~/.personal.el= (see [[*Make it yours][Make it yours]]).
@@ -160,7 +161,7 @@ Modules, loaded in this order by =boot=:
 
 | defaults   | better-defaults, built-ins, global keys, server                         |
 | elpaca     | package manager; =:ensure= works from here on                           |
-| look       | fonts, Ef themes, padding, mode and header lines, icons, palette        |
+| look       | fonts, Ef themes, padding, tab bar, mode and header lines, icons        |
 | env        | env vars, PATH (env-manager)                                            |
 | completion | vertico, orderless, consult                                             |
 | review     | magit, ediff, project.el, shells                                        |
@@ -198,6 +199,9 @@ Stavrou's Ef themes and the type his Aporetic fonts. All of it lives in
 | colors      | ef-dream, dark; =F8= switches to ef-reverie, its light sibling, and back, disabling the old theme before the new one loads  |
 | code        | all of tree-sitter's highlighting (level 4): calls, properties, operators and brackets in their own colors                  |
 | cursor      | a thin bar; smooth, pixel-precise scrolling with momentum                                                                   |
+| tab bar     | workspaces: each tab keeps its window layout, named after its project with an icon; × and + to close and open, by mouse     |
+| top right   | the clock and global status (the commander's unseen replies, a debugger stopped at a breakpoint), moved off the mode line   |
+| title       | the window title is the buffer and "Emacs", no hostname                                                                     |
 | breadcrumbs | the header line of a file shows project › dir › file › function, as IDEs do                                                 |
 | gutter      | diff-hl: thin bars where lines were added, changed or deleted since the last commit, live as you type; in dired too         |
 | mode line   | moody's tabs, minor modes folded into one menu (minions)                                                                    |
@@ -752,6 +756,16 @@ so its search prefix (=M-s o= occur, ...) gives way there too.
 | =S-<left>=  | shrink-window-horizontally          |
 | =S-<down>=  | shrink-window-vertically            |
 | =S-<up>=    | enlarge-window-vertically           |
+
+** Tabs (workspaces)
+
+| =C-x t p p=           | open a project in a new tab                           |
+| =C-x t 2= / =C-x t 0= | new tab / close it (or + and × with the mouse)        |
+| =C-<next>/<prior>=    | next / previous tab                                   |
+| =C-S-<next>/<prior>=  | move the tab right / left                             |
+| =C-x t t KEYS=        | run any command in a new tab (=C-x t t C-x g=: Magit) |
+| =C-x t r=             | rename the tab                                        |
+| =C-c <left>/<right>=  | undo / redo window layout changes in this tab         |
 
 ** Editing (crux)
 

@@ -23,7 +23,7 @@
   :demand t
   :init
   (setq themeit/font "Aporetic Sans Mono"  ; falls back to Monospace
-        themeit/font-size 130
+        themeit/font-size 120
         themeit/theme-builtin nil          ; the Ef themes below instead
         themeit/alpha-background 95
         themeit/startup-screen nil      ; the emacs-os commander (init-ai) instead
@@ -122,6 +122,13 @@ Nothing of the old theme is left to mix with the new one."
   :config
   (spacious-padding-mode 1))
 
+;; The window title: the buffer and the app, without the hostname.
+(use-package frame
+  :ensure nil
+  :custom
+  (frame-title-format '("%b - Emacs"))
+  (icon-title-format '("%b - Emacs")))
+
 ;;;; Motion
 
 ;; Smooth, pixel-precise scrolling with momentum, PageUp/PageDown too.
@@ -174,6 +181,140 @@ Nothing of the old theme is left to mix with the new one."
     'my/diff-hl-bar)
   :config
   (define-fringe-bitmap 'my/diff-hl-bar [#b11100000] nil nil '(center t)))
+
+;;;; Tab bar
+
+;; Workspaces, as a modern app's top bar: each tab keeps its own window
+;; layout, named after its project (or its buffer), with an icon.  Tabs
+;; on the left; on the right the global status the mode line used to
+;; carry (the commander's unseen replies, the playing track) and a clock.
+;;
+;;   C-x t p p        open a project in a new tab
+;;   C-x t t KEYS     run any command in a new tab (C-x t t C-x g: review
+;;                    in Magit, then C-x t 0 puts the old layout back)
+;;   C-<next>/<prior>     next / previous tab, as in browsers
+;;   C-S-<next>/<prior>   move the tab right / left
+;;   C-x t r          rename it; C-x t 0 close it; C-x t RET pick one
+;;   C-x t 2          new tab
+;;
+;; With the mouse: + after the tabs opens one, x on a tab (or
+;; a middle click on any tab) closes it, the wheel goes through them and
+;; dragging a tab moves it.
+;;   C-c <left>/<right>   undo / redo window layout changes in this tab
+(use-package tab-bar
+  :ensure nil
+  :demand t
+  :bind (("C-<next>"    . tab-next)
+         ("C-<prior>"   . tab-previous)
+         ("C-S-<next>"  . tab-bar-move-tab)
+         ("C-S-<prior>" . tab-bar-move-tab-backward))
+  :custom
+  (tab-bar-show t)
+  (tab-bar-close-button-show t)
+  (tab-bar-tab-hints nil)
+  (tab-bar-separator "")                ; tabs side by side, no gap
+  (tab-bar-new-tab-to 'rightmost)
+  (tab-bar-auto-width-max '((200) 20))
+  (tab-bar-format '(tab-bar-format-tabs my/tab-bar-format-add-tab
+                    tab-bar-format-align-right tab-bar-format-global))
+  (tab-bar-tab-name-function #'my/tab-bar-name)
+  ;; The close button comes last, so tab-bar widens a tab before it and
+  ;; the button sits at the tab's right end.
+  (tab-bar-tab-name-format-functions '(my/tab-bar-pad
+                                       tab-bar-tab-name-format-close-button
+                                       my/tab-bar-look))
+  :preface
+  (defvar-local my/tab-bar--project nil
+    "This buffer's project name for the tab bar, as (DIRECTORY . NAME).")
+  (defun my/tab-bar--project-name ()
+    "Return the current buffer's project name, or nil; cached per directory."
+    (unless (equal (car my/tab-bar--project) default-directory)
+      (setq my/tab-bar--project
+            (cons default-directory
+                  (when-let* ((project (project-current nil)))
+                    (project-name project)))))
+    (cdr my/tab-bar--project))
+  (defun my/tab-bar-name ()
+    "Name the current tab after its project, else after its buffer."
+    (with-current-buffer (window-buffer (or (minibuffer-selected-window)
+                                            (selected-window)))
+      (let ((project (my/tab-bar--project-name)))
+        (concat (cond ((not (fboundp 'nerd-icons-icon-for-buffer)) "")
+                      (project (concat (nerd-icons-octicon "nf-oct-repo") " "))
+                      (t (concat (nerd-icons-icon-for-buffer) " ")))
+                (or project (buffer-name))))))
+  (defun my/tab-bar-buttons ()
+    "Draw the close and new tab buttons as icons, once icons can load."
+    (when (require 'nerd-icons nil t)
+      (setq tab-bar-close-button
+            (propertize (concat " " (nerd-icons-codicon "nf-cod-close"
+                                                         :height 0.6)
+                                " ")
+                        'close-tab t :help "Close tab")
+            tab-bar-new-button
+            (concat "  " (nerd-icons-codicon "nf-cod-add" :height 0.9) "  "))))
+  (defun my/tab-bar-format-add-tab ()
+    "Return the new tab button, on the buffer's background like a tab."
+    (when tab-bar-new-button
+      `((add-tab menu-item
+                 ,(propertize (concat " " (my/tab-bar-strut) tab-bar-new-button)
+                              'face `(:background ,(face-background 'default nil t)))
+                 tab-bar-new-tab :help "New tab"))))
+  (defvar my/tab-bar-height 2.0
+    "Height of the tab bar, in lines of its font; the mode line's.")
+  (defun my/tab-bar-strut ()
+    "Return an invisible, zero-width space as tall as the tab bar.
+It makes the bar tall without a box, whose border would not match the
+tab's color in a translucent frame, with the text centered in it."
+    (if-let* ((font (face-font 'tab-bar))  ; none in a terminal
+              (info (font-info font)))
+        (let* ((extra (* (aref info 3) (- my/tab-bar-height 1) 0.5))
+               (ascent (/ (+ (aref info 8) extra)
+                          (* (aref info 3) my/tab-bar-height))))
+          (propertize " " 'display `(space :width 0 :height ,my/tab-bar-height
+                                           :ascent ,(round (* 100 ascent)))))
+      ""))
+  (defun my/tab-bar-pad (name _tab _i)
+    "Pad NAME, a tab's name, so tabs read as buttons, and make it tall.
+The strut is not first: tab-bar widens a tab with copies of its first
+character."
+    (concat " " (my/tab-bar-strut) " " name " "))
+  (defun my/tab-bar-look (name tab _i)
+    "Give NAME the look of TAB: the current tab stands out.
+The current tab takes the buffer's background, bold; the others are
+dim on the bar.  No hover highlight: Emacs redraws a highlighted tab
+in one face, which would draw its icons in the text font and widen it.
+The look lives in the name rather than in the tab
+faces, which spacious-padding and the theme box, and follows the theme
+as it is drawn."
+    (add-face-text-property
+     0 (length name)
+     (if (eq (car tab) 'current-tab)
+         `(:background ,(face-background 'default nil t)
+           :foreground ,(face-foreground 'default nil t)
+           :weight bold)
+       `(:background ,(face-background 'tab-bar nil t)
+         :foreground ,(face-foreground 'shadow nil t)))
+     t name)
+    name)
+  :hook (elpaca-after-init . my/tab-bar-buttons)
+  :config
+  ;; Some modes track the mouse; moving it over the bar would then
+  ;; complain that <tab-bar> <mouse-movement> is undefined.
+  (keymap-set tab-bar-map "<mouse-movement>" #'ignore)
+  (tab-bar-mode 1)
+  (tab-bar-history-mode 1))
+
+;; The clock at the right of the tab bar.
+(use-package time
+  :ensure nil
+  :demand t
+  :custom
+  (display-time-format "%a %e %b  %H:%M")
+  (display-time-default-load-average nil)
+  (display-time-mail-string "")
+  :config
+  (display-time-mode 1))
 
 ;;;; Mode and header lines
 
