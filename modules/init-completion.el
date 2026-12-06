@@ -1,8 +1,9 @@
-;;; init-completion.el --- minibuffer completion: vertico, orderless -*- lexical-binding: t; no-byte-compile: t; -*-
+;;; init-completion.el --- minibuffer completion: vertico, orderless, consult -*- lexical-binding: t; no-byte-compile: t; -*-
 
 ;;; Commentary:
 ;;
-;; Vertico for the minibuffer UI, Orderless for matching.
+;; Vertico for the minibuffer UI, Orderless for matching, Consult for
+;; searches that update as you type.
 
 ;;; Code:
 
@@ -42,6 +43,51 @@
   (completion-category-defaults nil)
   (completion-category-overrides '((file (styles partial-completion))))
   (orderless-matching-styles '(orderless-literal orderless-regexp orderless-flex)))
+
+;; Consult: searches that update as you type, in vertico.
+;;
+;;   C-s / C-r   search this buffer (consult-line), every matching line
+;;               previewed as you move; in it, C-s / C-r go to the next /
+;;               previous match, and C-s on an empty prompt brings back
+;;               the last search (isearch is still on C-M-s / C-M-r)
+;;   C-c f f     find a file in the project, fuzzy as you type (ripgrep's
+;;               file list; outside a project, this directory's)
+;;   C-c p f     the same through project.el (C-c p is its prefix)
+;;   M-x consult-ripgrep  search the project's contents, live
+(use-package consult
+  :ensure t
+  :defer t
+  :preface
+  (defun my/consult-line-next ()
+    "Go to the next match, or bring back the last search if none is typed."
+    (interactive)
+    (if (string-empty-p (minibuffer-contents))
+        (previous-history-element 1)
+      (vertico-next)))
+  (defvar-keymap my/consult-line-map
+    :doc "Keys in `consult-line', for isearch habits."
+    "C-s" #'my/consult-line-next
+    "C-r" #'vertico-previous)
+  (defun my/find-file-rg ()
+    "Find a file in the current project, matching as you type.
+Ripgrep lists the files (rg --files: hidden ones too, not what .gitignore
+excludes), from the project root, or `default-directory' outside one."
+    (interactive)
+    (let* ((project (project-current))
+           (default-directory (if project
+                                  (project-root project)
+                                default-directory))
+           (files (process-lines "rg" "--files" "--hidden" "--glob" "!.git/")))
+      (find-file
+       (expand-file-name
+        (completing-read (format "Find file in %s: "
+                                 (abbreviate-file-name default-directory))
+                         files nil t)))))
+  :bind (("C-s"     . consult-line)
+         ("C-r"     . consult-line)
+         ("C-c f f" . my/find-file-rg))
+  :config
+  (consult-customize consult-line :keymap my/consult-line-map))
 
 (provide 'init-completion)
 ;;; init-completion.el ends here
