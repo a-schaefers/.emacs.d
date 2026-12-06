@@ -1,4 +1,4 @@
-;;; init-review.el --- Magit, project.el and shells -*- lexical-binding: t; no-byte-compile: t; -*-
+;;; init-review.el --- Magit, ediff, project.el and shells -*- lexical-binding: t; no-byte-compile: t; -*-
 
 ;;; Commentary:
 ;;
@@ -34,6 +34,14 @@
   (keymap-global-set "C-c p" my/project-map)
   :config
   (project-remember-projects-under my/projects))
+
+;; ediff, Magit's too (e on a file), shows the two sides next to each
+;; other.
+(use-package ediff
+  :ensure nil
+  :defer t
+  :custom
+  (ediff-split-window-function #'split-window-horizontally))
 
 ;; C-<return>: a shell in this buffer's directory, reusing one if it exists.
 (use-package better-shell-lite

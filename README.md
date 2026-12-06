@@ -43,7 +43,8 @@ STRUCTURE
     look                font, theme, frame (themeit)
     env                 env vars, PATH (env-manager)
     completion          vertico, orderless, consult
-    review              magit, project.el, shells
+    review              magit, ediff, project.el, shells
+    code                compile (F5), tags, debuggers, saving code
     lisp                slime, paredit, crux
     comms               wanderlust, rcirc
     media               emms, jellyfin, elcava, embr

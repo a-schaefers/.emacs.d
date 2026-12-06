@@ -149,6 +149,7 @@ What happens, tested in the running Emacs:
       init-env
       init-completion
       init-review
+      init-code
       init-lisp
       init-comms
       init-media
