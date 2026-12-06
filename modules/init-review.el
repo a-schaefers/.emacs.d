@@ -3,7 +3,7 @@
 ;;; Commentary:
 ;;
 ;; We're code reviewers now: Magit is the IDE, project.el finds the repos,
-;; better-shell-lite gives a shell where I am.
+;; eat gives a terminal where I am, better-shell-lite a shell.
 
 ;;; Code:
 
@@ -44,12 +44,33 @@ Set it in `boot-personal-file' when yours live elsewhere.")
   :custom
   (ediff-split-window-function #'split-window-horizontally))
 
-;; C-<return>: a shell in this buffer's directory, reusing one if it exists.
+;; A terminal where I am, for full-screen programs (htop, less, top, ...):
+;;
+;;   C-<return>      eat, a terminal in this buffer's directory
+;;   C-u C-<return>  a shell there instead (better-shell-lite, below)
+(use-package eat
+  :ensure t
+  :defer t
+  :preface
+  (defun my/terminal (arg)
+    "Open eat, a terminal, in this buffer's directory.
+With prefix argument ARG, open a shell there instead, reusing one
+\(`better-shell-for-current-dir')."
+    (interactive "P")
+    (if arg
+        (better-shell-for-current-dir)
+      ;; A real terminal pages: the environment's PAGER is cat, for comint.
+      (let ((process-environment (cons "PAGER=less" process-environment)))
+        (eat))))
+  :bind ("C-<return>" . my/terminal))
+
+;; A shell in this buffer's directory, reusing one if it exists
+;; (C-u C-<return>).
 (use-package better-shell-lite
   :load-path "lib"
   :ensure nil
   :defer t
-  :bind ("C-<return>" . better-shell-for-current-dir)
+  :commands better-shell-for-current-dir
   :config
   (setq comint-scroll-to-bottom-on-output t
         comint-scroll-show-maximum-output t))

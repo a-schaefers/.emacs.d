@@ -1534,9 +1534,11 @@ search. Every repository in =my/projects= (=~/repos=) is known from the start.
 | ~C-c p !~           | a shell command at the root                   |
 
 *** Shells
-~C-<return>~ opens a shell in this buffer's directory, reusing an idle one
-there if it exists, else sending an idle one a =cd= (never over a command
-you typed and didn't send) (better-shell-lite). In a shell, a =file:line:col= in the
+~C-<return>~ opens a terminal in this buffer's directory: [[https://codeberg.org/akib/emacs-eat][eat]], fast enough
+for full-screen programs (=htop=, =less=, =top=), where =PAGER= is =less=.
+~C-u C-<return>~ opens a shell there instead, reusing an idle one in that
+directory if it exists, else sending an idle one a =cd= (never over a
+command you typed and didn't send) (better-shell-lite). In a shell, a =file:line:col= in the
 output is a link into the code (~RET~ or a click); ~M-p~ / ~M-n~ walk the
 history; ~C-c C-c~ interrupts. =M-x eshell= is Emacs's own shell, =M-x term=
 a terminal emulator.
@@ -2256,7 +2258,8 @@ Features:
 - [[https://magit.vc][Magit]], knowing every repository in =my/projects=.
 - project.el, on ~C-x p~ and ~C-c p~, plus ~C-c p s g~ for live project search.
 - ediff side by side.
-- ~C-<return>~: a shell in this directory (=lib/better-shell-lite.el=).
+- ~C-<return>~: a terminal in this directory (eat); ~C-u C-<return>~: a
+  shell there (=lib/better-shell-lite.el=).
 
 ** Programming
 *** Code in any language
