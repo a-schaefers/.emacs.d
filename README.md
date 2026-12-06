@@ -75,8 +75,8 @@ EMACS-OS COMMANDER
 
     machine localhost port 8090 login emacs-os-commander password wba-...
 
-  F12 shows or hides it in a window; ` drops it down over the frame
-  like a Quake console (C-u ` types a real backtick); a reply waiting
+  F12 shows or hides it in a window; F1 drops it down over the frame
+  like a Quake console (help stays on C-h); a reply waiting
   shows as a count in the mode line.  /start launches the
   orchestrator in tmux, /status checks that it listens, /help lists the
   rest.  The header line ends with tmux attach -t emacs-os-commander, to
