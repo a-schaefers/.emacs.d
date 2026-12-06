@@ -41,7 +41,20 @@ lines at the end of the file."
         ;; a file keeps the ending it has: better-defaults would add a
         ;; final newline, and some modes copy the mode- variable
         require-final-newline nil
-        mode-require-final-newline nil)
+        mode-require-final-newline nil
+        ;; Elpaca builds symlink into ~/repos: open the real file, no asking
+        vc-follow-symlinks t
+        ;; refuse bad TLS certificates instead of warning and connecting
+        gnutls-verify-error t
+        gnutls-min-prime-bits 2048
+        ;; bigger reads from processes (the commander's stream, MCP, comint)
+        read-process-output-max (* 1024 1024)
+        ;; ediff (Magit's too) shows the two sides next to each other
+        ediff-split-window-function #'split-window-horizontally
+        ;; sudo and TRAMP passwords are remembered for the session
+        password-cache-expiry nil
+        ;; ! in Dired opens the file in its desktop application
+        dired-guess-shell-alist-user '(("" "xdg-open &")))
   ;; code is saved without trailing whitespace (not text: Markdown's
   ;; two-space line breaks), and a file starting with #! turns executable
   (add-hook 'prog-mode-hook #'my/delete-trailing-whitespace-on-save)
@@ -49,6 +62,9 @@ lines at the end of the file."
   (add-hook 'minibuffer-setup-hook #'cursor-intangible-mode)
   (global-auto-revert-mode 1)              ; show files the AI edits on disk
   (recentf-mode 1)                         ; for my/recentf-vertico (init-completion)
+  (delete-selection-mode 1)                ; typing replaces the selection
+  (global-goto-address-mode 1)             ; URLs are clickable everywhere
+  (electric-pair-mode 1)                   ; close brackets (paredit's own in Lisp)
   ;; $EDITOR is emacsclient (see init-env), so serve it.  The first Emacs
   ;; takes the usual socket; another gets its own, and points emacsclient in
   ;; its own shells at it, so files open in the Emacs you are in.
