@@ -71,6 +71,16 @@ What it uses instead, and why it's enough:
   for offline use. Otherwise we are running frontier models via Claude Code
   CLI or OpenCode CLI with our custom harness extension, [[https://github.com/a-schaefers/workbench][Workbench]], to do
   all the heavy lifting.
+- *Isn't Workbench, MCP, tmux and local inference just another stack?*
+  Yes, the complexity moved: to the AI. That's the point. An LSP stack is
+  complexity I carry: a server per language, set up per project and per
+  machine, and when it breaks, it breaks on me. This is one stack for every
+  language and for everything else Emacs does (mail, music, the web), and
+  the AI carries it: the commander starts the orchestrator in tmux, the
+  orchestrator drives Emacs over MCP, and the AI writes the Lisp libraries
+  here and fixes them when they break. My share is reviewing. And none of
+  it is needed to boot: without Workbench Emacs opens as usual, and local
+  inference is only =M-/='s offline fallback.
 
 It still writes code well. It indents the popular languages the way Claude
 writes them by default, to stay seamless with the most common generated code
