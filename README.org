@@ -34,9 +34,10 @@ What it uses instead, and why it's enough:
 - *Exploring a codebase:* Magit, tags and ripgrep are good enough.
 - *Debugging:* if the compiler or interpreter is good enough for an LSP to
   report errors from, then it's good enough for an LLM to figure it out,
-  through =F5= with its errors linked into the code; plus plain gdb, rust-gdb or pdb breakpoints when it takes stepping.
-  And am I going to step through it myself? No: an agent does it right in
-  front of me over MCP, setting the breakpoints, stepping the code and
+  through =F5= with its errors linked into the code; plus plain gdb,
+  rust-gdb or pdb breakpoints when it takes stepping. And am I going to
+  step through it myself? Hell no: an agent does it right in front of me
+  over MCP, setting the breakpoints, stepping the code and
   fixing it, while I watch, or go get another cup of coffee.
 - *Completion & Linting:* LSP completion was always hit or miss, sometimes
   distracting, and often turned off anyway. hippie-expand is fine, and minuet
