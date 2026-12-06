@@ -93,7 +93,8 @@ NAVIGATING CODE
     reviewing       Magit, and ediff when it takes two files side by side
     debugging       mostly the compilers and interpreters themselves,
                     through F5 (compile-command): their errors link
-                    straight into the code
+                    straight into the code; gdb, rust-gdb and pdb when
+                    it takes stepping through
 
   Lisp has more: the REPL is the IDE (SLIME, below).
 
@@ -134,6 +135,26 @@ NAVIGATING CODE
     C-u F5          interactive, for a script that reads input
     RET / click     on a file:line:col, jump to the code (in shells too)
     M-g n / M-g p   next / previous error, from any buffer
+
+  Debug (GUD, the built-in debugger front end; the same keys for all):
+    M-x gdb         C and C++: build with gcc -g -O0, then gdb -i=mi ./prog
+                    opens source, locals, stack, breakpoints and the
+                    program's I/O in one layout, at main
+    M-x my/rust-gdb Rust: cargo build, then rust-gdb (gdb with Rust's
+                    pretty printers: a String shows "hello"), with the
+                    Cargo binary filled in
+    M-x pdb         Python: python -m pdb script.py
+
+    in the source, while it runs:
+      C-x C-a C-b   break here (in gdb also: click the fringe)
+      C-x C-a C-d   delete the breakpoint here
+      C-x C-a C-n   next line             C-x C-a C-s   step into
+      C-x C-a C-f   finish the function   C-x C-a C-r   continue
+      C-x C-a C-p   print the expression at point
+      hover         a variable's value
+    type in the debugger's buffer (*gud-...*) for anything else: run,
+    print x, bt; quit ends it, and gdb puts your windows back.  System
+    libraries get their symbols from Arch's debuginfod, without asking.
 
   Review:
     M-x magit       Magit status (also C-x g): stage, commit, diff, log,

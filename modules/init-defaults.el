@@ -127,5 +127,81 @@ reboot clears them; the next \\[xref-find-definitions] makes them again."
                     "kt" "kts" "ex" "exs" "jl" "ml" "mli" "clj" "cljs"))))
   (etags-regen-mode 1))
 
+;; Debuggers, all through GUD, the built-in debugger front end:
+;;
+;;   M-x gdb          C and C++ (build with -g -O0): source, locals, stack,
+;;                    breakpoints and the program's I/O in one layout
+;;   M-x my/rust-gdb  Rust (cargo build): rust-gdb, gdb with Rust's pretty
+;;                    printers, with the Cargo binary filled in
+;;   M-x pdb          Python: python -m pdb FILE.py
+;;
+;; In the source: C-x C-a C-b break here, C-x C-a C-d delete it (or click
+;; the fringe in gdb), C-x C-a C-n next, C-x C-a C-s step, C-x C-a C-f
+;; finish, C-x C-a C-r continue, C-x C-a C-p print the expression at point;
+;; hover over a variable to see its value.  quit in the debugger's own
+;; buffer (*gud-...*) ends it, and gdb puts your windows back.
+(use-package gdb-mi
+  :ensure nil
+  :defer t
+  :custom
+  (gdb-many-windows t)                     ; the whole layout, not a console
+  (gdb-show-main t)                        ; open the source at main
+  (gdb-restore-window-configuration-after-quit t)
+  ;; symbols and sources for system libraries (libc, ...) from
+  ;; DEBUGINFOD_URLS, without asking every session
+  (gdb-debuginfod-enable-setting t))
+
+(use-package gud
+  :ensure nil
+  :defer t
+  :commands (my/rust-gdb)
+  :preface
+  (defvar my/rust-gdb-history nil
+    "Command lines given to `my/rust-gdb'.")
+  (defun my/cargo-root ()
+    "Return the directory of the nearest Cargo.toml, or nil."
+    (locate-dominating-file default-directory "Cargo.toml"))
+  (defun my/cargo-binary (root)
+    "Return the debug binary of the Cargo package at ROOT, or nil.
+The path is relative to ROOT; it is where `cargo build' puts it."
+    (let* ((default-directory root)
+           (meta (ignore-errors
+                   (json-parse-string
+                    (mapconcat #'identity
+                               (process-lines "cargo" "metadata" "--no-deps"
+                                              "--format-version" "1")
+                               "")
+                    :object-type 'alist :array-type 'list)))
+           (package (seq-find
+                     (lambda (p)
+                       (file-equal-p (file-name-directory
+                                      (alist-get 'manifest_path p))
+                                     root))
+                     (alist-get 'packages meta)))
+           (bin (seq-find (lambda (target)
+                            (member "bin" (alist-get 'kind target)))
+                          (alist-get 'targets package))))
+      (when bin
+        (file-relative-name
+         (expand-file-name (concat "debug/" (alist-get 'name bin))
+                           (alist-get 'target_directory meta))
+         root))))
+  (defun my/rust-gdb (command-line)
+    "Debug a Rust program with rust-gdb, in gdb's windows.
+rust-gdb is gdb with Rust's pretty printers, so a String or a Vec shows
+its contents.  It runs from the Cargo package's directory; COMMAND-LINE
+defaults to its debug binary (build it with cargo build first)."
+    (interactive
+     (let* ((root (or (my/cargo-root) default-directory))
+            (binary (my/cargo-binary root)))
+       (list (read-from-minibuffer
+              "Run rust-gdb (like this): "
+              (concat "rust-gdb -i=mi " binary)
+              nil nil 'my/rust-gdb-history))))
+    (let ((default-directory (or (my/cargo-root) default-directory)))
+      (gdb command-line)))
+  :config
+  (gud-tooltip-mode 1))
+
 (provide 'init-defaults)
 ;;; init-defaults.el ends here
