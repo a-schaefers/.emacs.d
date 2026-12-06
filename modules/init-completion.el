@@ -87,7 +87,16 @@ excludes), from the project root, or `default-directory' outside one."
          ("C-r"     . consult-line)
          ("C-c f f" . my/find-file-rg))
   :config
-  (consult-customize consult-line :keymap my/consult-line-map))
+  (consult-customize consult-line :keymap my/consult-line-map)
+  ;; Searching text is not fuzzy: words in any order, each literal or a
+  ;; regexp, but no flex, which lets "intern" match "with ... the form,
+  ;; `:init'".  Files and M-x keep flex.
+  (require 'orderless)
+  (orderless-define-completion-style my/orderless-no-flex
+    "Orderless without flex matching, for searching text."
+    (orderless-matching-styles '(orderless-literal orderless-regexp)))
+  (add-to-list 'completion-category-overrides
+               '(consult-location (styles my/orderless-no-flex))))
 
 (provide 'init-completion)
 ;;; init-completion.el ends here
