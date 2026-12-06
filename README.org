@@ -24,9 +24,11 @@ built for that, not for typing code by hand.
   original, and =F6= switches to Emacs's defaults and back.
 - *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
   live image no language server can give.
-- *Light and portable.* No language servers, no linters, nothing to install
-  per project. A new machine needs git and a C compiler; tree-sitter
-  grammars build themselves. *Dev dependencies are dead.*
+- *Light and portable.* No language servers, no linters, nothing for the
+  editor to install per project. A new machine needs git and a C compiler;
+  tree-sitter grammars build themselves. *The editor's dev dependencies are
+  dead*; the project's toolchain, build, tests and static analysis stay in
+  the project, where =F5=, CI and the agent run them.
 - *No single provider.* Frontier models through Claude Code or OpenCode with
   [[https://github.com/a-schaefers/workbench][Workbench]] do the heavy lifting; minuet completes on demand through
   DeepSeek, or MiMo running locally when offline.
@@ -54,9 +56,13 @@ past.
 
 What it uses instead, and why it's enough:
 
-- *Portable, easy, lazy, convenient.* Nothing to install per language and
-  per project, no servers to keep alive. A new machine needs git and a C
-  compiler. *Dev dependencies are dead.*
+- *Portable, easy, lazy, convenient.* Nothing for the editor to install per
+  language and per project, no servers to keep alive. A new machine needs
+  git and a C compiler. *The editor's dev dependencies are dead.* The
+  project's aren't: its compiler, build system, tests and static analysis
+  matter as much as ever. They belong to the project, not the editor, and
+  they run where they always ran: in its build, in CI, from =F5=, and in
+  the agent's loop, which runs them before I ever review a line.
 - *Exploring a codebase:* Magit, tags and ripgrep are good enough.
 - *Debugging:* if the compiler or interpreter is good enough for an LSP to
   report errors from, then it's good enough for an LLM to figure it out,
