@@ -17,7 +17,8 @@
   when the AI needs to see more, we build an MCP tool, not install a package
 
   no LSP, no tree-sitter, no linters -- for Lisp the REPL is the IDE; for
-  everything else, tags, ripgrep and Magit
+  everything else, the AI and minuet write, ctags navigates, Magit and
+  ediff review, and the compilers debug (see NAVIGATING CODE)
 
   prefers builtins (project.el, transient, modus, rcirc); a package has to
   earn its place, or be ten years of muscle memory (crux, paredit)
@@ -83,9 +84,18 @@ EMACS-OS COMMANDER
 NAVIGATING CODE
 ---------------
 
-  Any language, no language server: consult and ripgrep to find and
-  search, tags to jump to definitions, Magit to review.  Lisp has more
-  (SLIME, below).
+  No tree-sitter and no LSP, in any language.  Instead:
+
+    writing         the emacs-os commander (the AI writes the code), and
+                    minuet for completion at point, on demand
+    navigating      ctags for definitions (M-. M-, M-?), consult and
+                    ripgrep to find files and search them
+    reviewing       Magit, and ediff when it takes two files side by side
+    debugging       mostly the compilers and interpreters themselves,
+                    through F5 (compile-command): their errors link
+                    straight into the code
+
+  Lisp has more: the REPL is the IDE (SLIME, below).
 
   Find a file:
     C-c p f         in the project (project.el, git's file list)
