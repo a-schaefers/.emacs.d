@@ -12,7 +12,8 @@ built for that, not for typing code by hand.
 - *One Emacs, shared with the AI.* The AI drives this Emacs over MCP
   ([[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]]): it sees what I see, opens the files, runs the commands
   and steps the debugger while I watch. When it needs to see more, we build
-  an MCP tool, not install a package.
+  an MCP tool, not install a package. Where that trust starts and stops:
+  [[*Trust and security][Trust and security]].
 - *The same keys in every language.* =C-c C-d d= shows the docs, =F5=
   compiles or runs, =M-.= jumps to the definition, and paredit's keys walk
   the tree-sitter grammar, in C, Rust, Go, Python, Lua and Lisp alike.
@@ -162,6 +163,40 @@ machine localhost port 8090 login emacs-os-commander password wba-...
 - The header line ends with =tmux attach -t emacs-os-commander=, to watch
   the orchestrator or answer its prompts.
 - =C-c C-c= interrupts it; =M-p= / =M-n= walk the history.
+
+* Trust and security
+
+Giving an agent a persistent Emacs is a real trust boundary, and this
+config draws it on purpose instead of pretending it isn't there.
+emacs-os-mcp gives the agent total control of Emacs, and through it of
+your user account; it has no allowlists by design. So who may connect,
+and what each connection may say, is decided before the agent gets in:
+
+- *Only local, only with the key.* emacs-os-mcp listens on =127.0.0.1=
+  alone and answers only a bearer token, kept in a mode 600 file
+  (=M-x emacs-os-mcp-rotate-token= replaces it). It checks Origin and Host
+  so a web page can't reach it through DNS rebinding. Connect only agents
+  you trust.
+- *The commander is a guest, not you.* Following emacs-os-mcp and
+  Workbench practice, the commander talks to the orchestrator with a
+  Workbench /agent/ token, scoped to its one directory, not with a token
+  that speaks as you. Its lines reach the orchestrator downgraded, marked
+  =[agent emacs-os-commander]=, and it sees only its own conversation.
+- *Speaking as you stays yours.* What only you may do (answering a
+  permission prompt, a mode that stops asking, telling Workbench you're
+  away) needs a separate, optional delegate token. Workbench refuses to
+  make one from a model's shell, so no AI can mint it; the commander
+  refuses those commands while an emacs-os-mcp tool call is driving Emacs;
+  and =wb server token revoke= ends it at once. That guards the commands,
+  not the file: Lisp evaluated in Emacs can read =~/.authinfo=, so the
+  orchestrator's instructions forbid it to read either token.
+- *Secrets stay out of the repository.* Tokens and passwords live in
+  =~/.authinfo=, read through auth-source, never in the config (see
+  [[*Make it yours][Make it yours]]).
+- *Sandboxes next.* Workbench already runs its subagents in a sandbox
+  (Landlock on Linux, Seatbelt on macOS) that confines their writes to
+  their copy of the project. We track emacs-os-mcp's work on sandboxed
+  agents and will make them the default here as the project matures.
 
 * Navigating code
 
