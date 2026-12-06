@@ -9,11 +9,13 @@ dape debugger, music, a movie and a web browser, all inside Emacs.
 
 *Emacs as a Lisp machine.*
 
-Coding changed for good: agents write most of the code now. This
-configuration is built for that, not for typing code by hand. The AI writes
-the code, you review it in Magit, and the AI drives this same Emacs over MCP
-while you watch. Plain Emacs keys, plain =use-package= everywhere, everything
-deferred, one module per concern.
+This configuration is AI first: an AI writes most of the code, you review
+it in Magit, and the AI drives this same Emacs over MCP while you watch.
+Everything you need to write code by hand is here too: language servers,
+completion as you type, diagnostics, a debugger, compile on a key, and the
+same code keys in every language, with or without a server. Plain Emacs
+keys, plain =use-package= everywhere, everything deferred, one module per
+concern.
 
 This file is the whole manual, one document from the first start to writing
 your own modules. In Emacs, ~F1~ opens it read-only (~F1~ again puts back what
@@ -27,7 +29,7 @@ The chapters, in the order to read them:
   how to find your way.
 - [[#beginners-tutorial][Beginners tutorial]] -- for those new to Emacs or to this configuration:
   keys, buffers and windows, files, first changes.
-- [[#documentation][Documentation]] -- the heart: every concept, every package, every key.
+- [[#documentation][Documentation]] -- every concept, every package, every key.
 - [[#modules][Modules]] -- the list of modules and what each one brings.
 - [[#modules-tutorial][Modules tutorial]] -- how Emacs loads code and how to write a module.
 - [[#conventions][Conventions]] -- naming, key bindings, docstrings, writing this document.
@@ -74,7 +76,7 @@ The chapters, in the order to read them:
     - [[#troubleshooting-and-further-info][Troubleshooting and further info]]
 - [[#documentation][Documentation]]
   - [[#core-pillars][Core pillars]]
-    - [[#review-first][Review first]]
+    - [[#ai-first-hand-coding-too][AI first, hand coding too]]
     - [[#one-emacs-shared-with-the-ai][One Emacs shared with the AI]]
     - [[#the-same-keys-everywhere][The same keys everywhere]]
     - [[#built-to-last][Built to last]]
@@ -150,7 +152,7 @@ The chapters, in the order to read them:
     - [[#compile-or-run][Compile or run]]
     - [[#debug][Debug]]
     - [[#review-with-magit][Review with Magit]]
-    - [[#write-code-in-a-pinch][Write code in a pinch]]
+    - [[#completion-as-you-type][Completion as you type]]
   - [[#lisp][Lisp]]
     - [[#slime][SLIME]]
     - [[#emacs-lisp][Emacs Lisp]]
@@ -385,9 +387,8 @@ every buffer:
 Help stays on ~C-h~, where Emacs has always had it.
 
 *** The Emacs tutorial
-New to Emacs? Press ~C-h t~ for Emacs's own interactive tutorial: half an hour
-to learn moving, editing, files, buffers and windows, by doing. Everything in
-it works here unchanged. Then read the [[#beginners-tutorial][Beginners tutorial]].
+New to Emacs? Press ~C-h t~ for Emacs's own tutorial (see
+[[#start-the-emacs-tutorial][Start the Emacs tutorial]]), then read the [[#beginners-tutorial][Beginners tutorial]].
 
 *** Universal argument
 ~C-u~ before a command changes what it does, as everywhere in Emacs: ~C-u F5~
@@ -448,13 +449,12 @@ Quick answers, each a link into the [[#documentation][Documentation]]:
 
 * Beginners tutorial
 ** Why this configuration
-- A calm, modern editor out of the box: a clean frame, legible themes, a tab
-  bar of workspaces, a command palette, no clutter.
-- The same keys for code in every language, with or without a language
-  server, and an AI that works in the same Emacs you do.
-- Built from plain =use-package= forms you can read in an afternoon: nothing
-  hidden behind a framework, nothing you can't change.
-- Emacs for everything else too: mail, IRC, music, video and the web.
+It starts with a clean frame, legible themes, a tab bar of workspaces and a
+command palette. Code has the same keys in every language, with or without
+a language server, whether you type it or an AI working in the same Emacs
+does. It is built from plain =use-package= forms you can read in an
+afternoon, and it does mail, IRC, music, video and the web too. The
+[[#documentation][Documentation]] has the details.
 
 ** Installation and setup
 Install Emacs 31 or newer, git and a C compiler from your system's package
@@ -509,8 +509,7 @@ in other editors.
 *** Start the Emacs tutorial
 Press ~C-h t~: Emacs's own tutorial opens in a buffer and teaches you moving,
 editing, searching, files, buffers and windows, by doing. It takes half an
-hour, it is the best half hour you will spend with Emacs, and everything in
-it works here unchanged.
+hour, and everything in it works here unchanged.
 
 *** M-x runs any command
 Every Emacs command has a name, and ~M-x~ runs it by name. Press ~M-x~: a
@@ -668,20 +667,22 @@ channel on Libera (~M-x irc~) and on the help-gnu-emacs mailing list.
 
 * Documentation
 ** Core pillars
-Four pillars: review first, one Emacs shared with the AI, the same keys
-everywhere, and built to last. If something here breaks one of them, it is a
-bug: open an issue (see [[#contributing][Contributing]]).
+Four pillars: AI first with hand coding too, one Emacs shared with the AI,
+the same keys everywhere, and built to last. If something here breaks one
+of them, it is a bug: open an issue (see [[#contributing][Contributing]]).
 
-*** Review first
-The AI writes the code; you review it in Magit and ediff. Everything here
-serves reading, judging and steering the work: changed lines in the gutter
-as they change, files that reload when the AI edits them on disk, a status
-buffer one key away.
+*** AI first, hand coding too
+The AI writes most of the code and you review it in Magit and ediff:
+changed lines show in the gutter as they change, files reload when the AI
+edits them on disk, and the status buffer is one key away. When you write
+code yourself, the tools are the ones you would expect: Eglot with any
+language server on PATH, completion as you type, diagnostics on their line,
+code actions, docs at point, a debugger on ~F7~ and compile on ~F5~.
 
 *** One Emacs shared with the AI
 The AI drives this Emacs over MCP ([[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]]): it sees what you see, opens
 the files, runs the commands and steps the debugger while you watch. When it
-needs to see more, we build an MCP tool, not install a package. Where that
+needs to see more, we build an MCP tool rather than install a package. Where that
 trust starts and stops: [[#trust-and-security][Trust and security]].
 
 *** The same keys everywhere
@@ -699,53 +700,44 @@ first. A module that fails is logged and skipped while the rest boots;
 repository, so a clone is yours.
 
 ** Highlighted features
-- *Review first.* Magit, ediff, a live diff gutter, auto-revert for files the
-  AI changes.
-- *One Emacs, shared with the AI* over MCP, with the emacs-os commander, a
-  REPL to the AI, as the startup buffer.
-- *The same keys in every language, server or not:* docs, definitions,
-  references, rename, format, compile, debug.
-- *Indentation proven by typing.* Each language indents as its formatter or
-  community writes it (kernel C, rustfmt, gofmt, black, Prettier, dotnet
-  format, RuboCop, mix format, terraform fmt), which is how Claude writes it
-  too. Every rule was tested key by key until the copy matched the original,
-  and ~F6~ switches to Emacs's defaults and back.
-- *Lisp stays special.* SLIME and paredit: for Lisp the REPL is the IDE, a
-  live image no language server can give.
-- *Language servers and linters when they're there, never required.* Open a
-  file: if its language server is on PATH, Eglot starts with it, no setup. If
-  none is, nothing breaks and nothing complains.
-- *A modern debugger in every language:* dape over the Debug Adapter Protocol,
-  the adapter fetched on the first ~F7~ if you say yes, and the plain gdb, pdb
-  or jdb for whoever would rather not.
-- *No single provider.* Frontier models through Claude Code or OpenCode with
-  [[https://github.com/a-schaefers/workbench][Workbench]] do the heavy lifting; minuet completes on demand through
-  DeepSeek, or MiMo running locally when offline.
-- *Builtins first.* project.el, tab-bar, tree-sitter, Eglot, Flymake, GUD,
+Beyond the pillars:
+
+- Each language indents as its formatter or community writes it (kernel C,
+  rustfmt, gofmt, black, Prettier, dotnet format, RuboCop, mix format,
+  terraform fmt), which is also how Claude writes it. Every rule was tested
+  key by key until the copy matched the original, and ~F6~ switches to
+  Emacs's defaults and back. See [[#indentation][Indentation]].
+- For Lisp, SLIME and paredit: the REPL is the IDE, a live image no
+  language server can give.
+- A debugger in every language: dape over the Debug Adapter Protocol, the
+  adapter fetched on the first ~F7~ if you say yes, and the plain gdb, pdb or
+  jdb otherwise. See [[#debug][Debug]].
+- More than one AI provider. Frontier models through Claude Code or
+  OpenCode with [[https://github.com/a-schaefers/workbench][Workbench]] do the large jobs; minuet completes on demand
+  through DeepSeek, or MiMo running locally when offline.
+- Built-ins first: project.el, tab-bar, tree-sitter, Eglot, Flymake, GUD,
   eww, rcirc. A package has to earn its place, be ten years of muscle memory
   (crux, paredit), or make Emacs a pleasure to live in.
-- *A modern look.* Room to breathe, the Ef themes in dark or light on ~F8~, a
-  tab bar of workspaces, breadcrumbs in the header line, changed lines in the
-  gutter, a floating command palette, icons and smooth scrolling.
-- *Fast boot.* Packages load when first used, not at startup.
-- *Clone it and it's yours.* Passwords live in =~/.authinfo=, accounts in each
+- The Ef themes in dark or light on ~F8~, a tab bar of workspaces,
+  breadcrumbs in the header line, a floating command palette, icons and
+  smooth scrolling. See [[#gui-elements][GUI elements]].
+- Packages load when first used, so startup takes a second or two.
+- Clone it and it's yours: passwords live in =~/.authinfo=, accounts in each
   package's own file, the rest in =~/.personal.el=.
-- *Emacs is where you live:* mail, IRC, music, video and the web, all within
-  the AI's reach.
+- Mail, IRC, music, video and the web, all within the AI's reach.
 
 ** Who can benefit from this
-- *Developers who review more code than they type.* Agents write most of the
-  code now; this configuration is built around reading, judging and steering
-  their work, with an AI that works in the same Emacs.
-- *Emacs users who want a small configuration they can own.* No framework,
-  no layer system, no macros of its own beyond a twenty-line module loader:
-  plain =use-package=, deferred, one file per concern. Copy a module into your
-  own configuration and it works.
-- *Newcomers to Emacs* who want a modern, calm editor that teaches the real
-  Emacs keys, the ones every manual and tutorial uses.
-- *Polyglots* who want the same keys in a dozen languages, and a debugger
-  in all of them, without configuring a language server per project.
-- *Lispers*, for whom SLIME and paredit are the IDE.
+- Developers who work with an AI: it writes in the same Emacs you use, and
+  you review its work, or take over and write the code yourself with the
+  same keys.
+- Emacs users who want a small configuration they can own. There is no
+  framework, no layer system, and no macro of its own beyond a twenty-line
+  module loader. Copy a module into your own configuration and it works.
+- Newcomers to Emacs who want an editor that teaches the real Emacs keys,
+  the ones every manual and tutorial uses.
+- Polyglots who want the same keys in a dozen languages, and a debugger in
+  all of them, without configuring a language server per project.
+- Lispers, for whom SLIME and paredit are the IDE.
 
 It is not for Vim users out of the box (see [[#vim-users][Vim users]]), nor for those who
 want a curated distribution with hundreds of options to toggle: this is one
@@ -982,65 +974,48 @@ Nothing to configure per project, and a tool installed while Emacs runs
 serves the next file.
 
 *** Language servers, used and never needed
-This configuration admits that coding changed for good. Most of the code is
-written by agentic coders now, and the days go to other things: goals,
-products, ideas, architecture, finding the bottlenecks that still need
-automating. So reviewing code comes first, and the IDE stack built around
-typing code by hand doesn't earn its keep for its own sake.
+Language servers, linters and the Debug Adapter Protocol (through dape) are
+all here, used when they are on the machine and never needed. They help
+whoever writes the code:
 
-That used to mean no LSP and no linters at all. It went too far, and two
-objections to it are right:
-
-- *Semantic tools serve the agent as much as you.* References that know
-  scope, the type at point, a rename that changes the symbol and not every
-  string that spells it: an agent driving this Emacs over MCP gets them from
-  the same keys you press, and gets them exact where tags and ripgrep guess.
-- *Deterministic checks matter more when an AI writes the code, not less.* A
-  model writes plausible code fast. A linter or a type checker catches the
-  plausible and wrong without guessing, as it's typed, before you review a
+- When you write it, a server gives completion as you type, diagnostics,
+  code actions, exact references and renames, and the docs at point.
+- When the AI writes it, an agent driving this Emacs over MCP gets the same
+  semantic tools from the same keys: references that know scope, the type at
+  point, a rename that changes the symbol and leaves strings that spell it
+  alone. A model writes plausible code fast; a linter or a type checker
+  catches what is plausible and wrong, as it is typed, before you review a
   line.
 
-So both are in, and the debugger's protocol with them (DAP, through dape),
-on one condition: used when they're on the machine, never needed.
+How it behaves:
 
-- *It just works when a server is there.* Open a file: if its language
-  server is on PATH, Eglot starts. Nothing to set up per project.
-- *Nothing breaks when it isn't.* The same keys fall back to what works
-  anywhere: tags, ripgrep, the language's own manual, a query-replace, the
-  indentation rules. Diagnostics too: a linter on PATH feeds the same
-  display the server would.
-- *The keys never change*, with a server, without one, and in Lisp.
-- *Fast feedback, not a busy editor.* Completion pops up after three letters
-  or a =.=, the docs box rides above what you type, each diagnostic shows on
-  its line, and Emacs idles when you do. Nothing in the echo area.
-- *The project's checks still belong to the project.* Its compiler, build,
-  tests and static analysis run in its build, in CI, from ~F5~, and in the
-  agent's loop. The editor's server and linters are a faster first look, not
-  a replacement.
+- Open a file: if its language server is on PATH, Eglot starts. Nothing to
+  set up per project.
+- Without one, the same keys fall back to tags, ripgrep, the language's own
+  manual, a query-replace and the indentation rules (see [[#the-code-keys][The code keys]]).
+  A linter on PATH feeds the same diagnostics display the server would.
+- Completion pops up after three letters or a =.=, the docs box rides above
+  what you type, each diagnostic shows on its line, and Emacs idles when you
+  do. Nothing in the echo area.
+- The project's own checks stay the project's: its compiler, build, tests
+  and static analysis run in its build, in CI, from ~F5~, and in the agent's
+  loop. The editor's server and linters give a faster first look.
 
-/Isn't Workbench, MCP, tmux and local inference just another stack?/ Yes, the
-complexity moved: to the AI. That's the point. A hand-kept LSP setup is
-complexity you carry: a server configured per language, per project and per
-machine, and when it breaks, it breaks on you. Here a server starts itself
-if it's installed, and if it's missing or broken the keys fall back. The one
-stack is for every language and for everything else Emacs does, and the AI
-carries it: the commander starts the orchestrator in tmux, the orchestrator
-drives Emacs over MCP, and the AI writes the Lisp libraries here and fixes
-them when they break. Your share is reviewing. And none of it is needed to
-boot: without Workbench Emacs opens as usual, and local inference is only
-~M-/~'s offline fallback.
+/Isn't Workbench, MCP, tmux and local inference just another stack?/ Yes,
+and the AI carries it. A hand-kept LSP setup means a server configured per
+language, per project and per machine, and you fix it when it breaks. Here a
+server starts itself if it's installed, and if it's missing or broken the
+keys fall back. The commander starts the orchestrator in tmux, the
+orchestrator drives Emacs over MCP, and the AI writes the Lisp libraries
+here and fixes them when they break. None of it is needed to boot: without
+Workbench Emacs opens as usual, and local inference is only ~M-/~'s offline
+fallback.
 
-It still writes code well. It indents the popular languages the way Claude
-writes them, every rule proven by typing (see [[#indentation][Indentation]]). When you write
-code yourself, just write it: ~F5~ compiles it or runs it, and the output is
-right there. Or use the REPL and have fun.
-
-It's a growing configuration centered instead on tight AI integration,
-organization, documentation, planning and review: a hub for AI to run a
-computer, write emails, chat with your friends, remind you of things,
-dispatch work to other AIs, get your attention on the desktop and
-collaborate with you, for you to review the AI's work, and now and then to
-deep dive the AI's codebase.
+The configuration keeps growing around AI integration, organization,
+documentation, planning and review: a hub where the AI can run a computer,
+write emails, chat with your friends, remind you of things, dispatch work to
+other AIs, get your attention on the desktop and collaborate with you, while
+you review its work or write code yourself.
 
 *** The house style
 Each language indents as its formatter or community writes it. Those rules
@@ -1118,8 +1093,8 @@ Where to put a key:
 See [[#key-bindings-conventions][Key bindings conventions]].
 
 ** GUI elements
-A modern editor, not a terminal from 1985: the layout borrows NANO Emacs's
-calm (room to breathe, no chrome, quiet lines), the colors are Protesilaos
+The layout borrows from NANO Emacs (room to breathe, no chrome, quiet
+lines), the colors are Protesilaos
 Stavrou's Ef themes and the type his Aporetic fonts. All of it lives in
 =modules/init-look.el=, with frame defaults in =lib/themeit.el=.
 
@@ -1277,8 +1252,7 @@ and whichever holds port 8731 forwards calls to the others.
 
 ** Trust and security
 Giving an agent a persistent Emacs is a real trust boundary, and this
-configuration draws it on purpose instead of pretending it isn't there.
-emacs-os-mcp gives the agent total control of Emacs, and through it of your
+configuration draws it explicitly. emacs-os-mcp gives the agent total control of Emacs, and through it of your
 user account; it has no allowlists by design. So who may connect, and what
 each connection may say, is decided before the agent gets in:
 
@@ -1469,7 +1443,7 @@ by regexp. Across the project: ~C-x p r~ (=project-query-replace-regexp=), or
 | ~M-z~                  | kill up to a character, not including it              |
 | ~M-;~                  | comment or uncomment                                  |
 | ~C-x C-;~              | comment the line                                      |
-| ~M-/~                  | complete at point with an AI (see [[#write-code-in-a-pinch][Write code in a pinch]]) |
+| ~M-/~                  | complete at point with an AI (see [[#completion-as-you-type][Completion as you type]]) |
 | ~M-y~                  | paste an earlier kill                                 |
 | ~C-x u~ or ~C-/~       | undo; ~C-?~ redo                                      |
 | ~M-q~                  | fill the paragraph; in code, reindent the function    |
@@ -1550,7 +1524,7 @@ The same keys whether a language server runs or not; with one, they ask it.
 |--------------+----------------------------------------------------------------------------------------------------------------------|
 | highlighting | tree-sitter, built into Emacs: every language with a tree-sitter mode uses it                                        |
 | indenting    | tree-sitter too, tuned per language to its own style                                                                 |
-| writing      | the emacs-os commander (the AI writes the code); the server's completion as you type; minuet on demand               |
+| writing      | by hand, with the server's completion as you type and minuet on demand; or the AI, through the emacs-os commander   |
 | navigating   | the server, else tags, for definitions (~M-.~ ~M-,~ ~M-?~); consult and ripgrep to find files and search them        |
 | checking     | the server's diagnostics, else a linter's, on their line as you type                                                 |
 | reviewing    | Magit, and ediff when it takes two files side by side                                                                |
@@ -1612,21 +1586,19 @@ and whatever the project's =.dir-locals.el= set.
 
 /Why not leave it to the formatters?/ A common objection: custom indentation
 rules are one more thing to maintain, and the formatters are the authority
-anyway. Both points miss how code gets written now.
+anyway. The answers:
 
-- *Claude is the primary teammate.* Claude writes most of the code in the
-  world now, and it writes these styles by default: kernel C, rustfmt, gofmt,
-  black, Prettier. An editor that indents the way your teammate writes keeps
-  every touch-up seamless. One that indents its own way makes a diff out of
-  every line you touch.
-- *The formatter is still the authority.* These rules don't compete with it;
-  they were proven against it, typed until the copy came out identical. Run
-  =cargo fmt= or =gofmt= whenever you like: they won't fight over the
-  indentation.
-- *Upkeep is the AI's job.* The AI writes and maintains this configuration
-  like any other code, and a demo file typed key by key is the test.
-- *Getting out is one key.* ~F6~ drops to Emacs's defaults for the session, and
-  =:disabled= on a language's =use-package= form drops it for good.
+- Code you type should match code the AI writes. Claude writes these styles
+  by default (kernel C, rustfmt, gofmt, black, Prettier), so when you edit
+  its code by hand, or it edits yours, the indentation stays the same. An
+  editor that indents its own way makes a diff out of every line you touch.
+- The formatter is still the authority. These rules were proven against it,
+  typed until the copy came out identical, so =cargo fmt= or =gofmt= won't
+  fight them over the indentation.
+- The AI maintains these rules like any other code here, and a demo file
+  typed key by key is the test.
+- ~F6~ drops to Emacs's defaults for the session, and =:disabled= on a
+  language's =use-package= form drops it for good.
 
 *** Documentation at point
 The same key in every language: ~C-c C-d d~ (or ~C-c C-d C-d~, SLIME's key) shows
@@ -1741,8 +1713,7 @@ adapter on the machine: [[https://github.com/svaante/dape][dape]] speaks the Deb
 debuggers' LSP), with breakpoints, stepping, locals, watches, the stack and a
 REPL in side windows, each variable's value inline as you step.
 
-A missing adapter is a question, not an error: the first ~F7~ offers to fetch
-it, into =~/.emacs.d/debug-adapters= (away from the system and the project;
+When the adapter is missing, the first ~F7~ offers to fetch it, into =~/.emacs.d/debug-adapters= (away from the system and the project;
 =M-x my/dape-fetch= fetches one any time). Say no, or with nothing to fetch,
 ~F7~ is the language's plain debugger; ~C-u F7~ is the plain one always. Nobody
 has to learn a new tool.
@@ -1845,9 +1816,10 @@ symbols from the distribution's debuginfod, without asking.
 The gutter shows what changed since the last commit as you type, and files
 the AI changes on disk reload by themselves.
 
-*** Write code in a pinch
-Where a language server runs, its completion pops up as you type. Everywhere,
-minuet, an AI completion on demand, which loads only when pressed:
+*** Completion as you type
+Where a language server runs, its completion pops up as you type (corfu).
+Everywhere, minuet gives an AI completion on demand, and loads only when
+pressed:
 
 | Key                     | What it does                                                            |
 |-------------------------+-------------------------------------------------------------------------|
@@ -2212,7 +2184,7 @@ Features:
 ** Look
 [[file:modules/init-look.el][modules/init-look.el]]
 
-A modern editor's look, kept in one place: NANO Emacs's calm, Protesilaos
+How Emacs looks, in one place: NANO Emacs's layout ideas, Protesilaos
 Stavrou's colors and type.
 
 Features:
@@ -2247,8 +2219,8 @@ Features:
 ** Review
 [[file:modules/init-review.el][modules/init-review.el]]
 
-We're code reviewers now: Magit is the IDE, project.el finds the
-repositories, a shell is where you are.
+Reviewing and moving around: Magit for version control and review,
+project.el for the repositories, a shell where you are.
 
 Features:
 - [[https://magit.vc][Magit]], knowing every repository in =my/projects=.
@@ -2366,7 +2338,7 @@ Features:
 ** AI
 [[file:modules/init-ai.el][modules/init-ai.el]]
 
-The AI in this Emacs.
+What lets an AI work in this Emacs, and AI completion for when you type.
 
 Features:
 - [[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]]: the MCP server that lets Claude Code and OpenCode drive this
