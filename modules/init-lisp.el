@@ -63,6 +63,11 @@
 ;;   M-S / M-J   split / join sexps       M-?         convolute
 ;;   C-k         kill to end, balanced    C-M-k       kill the sexp
 ;;   M-;         comment dwim             M-q         reindent the defun
+;; .cl is Common Lisp too; Emacs knows .lisp, .lsp, .l, .ml and .asd
+(use-package lisp-mode
+  :ensure nil
+  :mode ("\\.cl\\'" . lisp-mode))
+
 (use-package slime
   :ensure t
   :defer t
