@@ -14,7 +14,7 @@
   (setq themeit/font "Monospace"
         themeit/font-size 120
         themeit/theme-builtin t
-        themeit/theme 'modus-vivendi
+        themeit/theme 'modus-operandi
         themeit/alpha-background nil
         themeit/startup-screen nil      ; the emacs-os commander (init-ai) instead
         themeit/kill-scratch t
