@@ -415,16 +415,42 @@ the one above.  A MATCHER for `treesit-simple-indent-rules'."
   ;; A <<~ heredoc's body one level in from the line that opens it, its
   ;; terminator back at that line's column; a body line typed deeper
   ;; (nested JSON) keeps its indentation, which is the text's own.
+  ;; Only <<~, where Ruby takes the indentation off again: in a plain
+  ;; << or a <<- heredoc every column is the string's own, and a plain
+  ;; one's terminator must stay in column 0, so those are left as typed.
   (defun my/ruby-heredoc-body (bol)
     "Return the heredoc body node the line at BOL is in, or nil."
     (let ((node (treesit-node-at bol)))
       (and node
            (treesit-parent-until
             node (lambda (n) (equal (treesit-node-type n) "heredoc_body")) t))))
+  (defun my/ruby-heredoc-opener (body)
+    "Return the text that opens the heredoc BODY, like <<~SQL, or nil.
+It is the nearest opener before BODY with the name BODY's terminator
+has, or just the nearest when BODY has no terminator yet."
+    (let* ((end (seq-find (lambda (child)
+                            (equal (treesit-node-type child) "heredoc_end"))
+                          (treesit-node-children body)))
+           (name (and end (string-trim (treesit-node-text end t))))
+           ;; not typed yet: the parser puts an empty one at the end
+           (name (and name (not (string-empty-p name)) name))
+           (node body)
+           opener)
+      (while (and (not opener)
+                  (setq node (treesit-search-forward
+                              node "\\`heredoc_beginning\\'" t)))
+        (when (or (not name)
+                  (string-match-p (concat "\\`<<[-~]?[\"'`]?"
+                                          (regexp-quote name) "[\"'`]?\\'")
+                                  (treesit-node-text node t)))
+          (setq opener (treesit-node-text node t))))
+      opener))
   (defun my/ruby-in-heredoc-p (_node _parent bol)
-    "Return t if the line at BOL is in a heredoc.
+    "Return t if the line at BOL is in a <<~ heredoc, the indented kind.
 A MATCHER for `treesit-simple-indent-rules'."
-    (and (my/ruby-heredoc-body bol) t))
+    (when-let* ((body (my/ruby-heredoc-body bol))
+                (opener (my/ruby-heredoc-opener body)))
+      (string-prefix-p "<<~" opener)))
   (defun my/ruby-heredoc-opener-column (bol)
     "Return the indentation of the line opening the heredoc at BOL."
     (save-excursion
@@ -437,7 +463,10 @@ An OFFSET for `treesit-simple-indent-rules', from `column-0'."
     (let ((base (my/ruby-heredoc-opener-column bol)))
       (save-excursion
         (goto-char bol)
-        (cond ((looking-at-p "[A-Z_]+[ \t]*$") base)
+        ;; The terminator by its node, not its looks: a body line that
+        ;; is one word (deeper) is not one.
+        (cond ((equal (treesit-node-type (treesit-node-at bol)) "heredoc_end")
+               base)
               ((looking-at-p "[ \t]*$") (+ base ruby-indent-level))
               (t (max (current-indentation) (+ base ruby-indent-level)))))))
   (defun my/ruby-ts-style ()
