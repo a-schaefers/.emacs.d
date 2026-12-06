@@ -76,8 +76,8 @@ EMACS-OS COMMANDER
     machine localhost port 8090 login emacs-os-commander password wba-...
 
   F12 shows or hides it in a window; ` drops it down over the frame
-  like a Quake console (C-u ` types a real backtick), and a reply peeks
-  in the same way without taking the focus.  /start launches the
+  like a Quake console (C-u ` types a real backtick); a reply waiting
+  shows as a count in the mode line.  /start launches the
   orchestrator in tmux, /status checks that it listens, /help lists the
   rest.  The header line ends with tmux attach -t emacs-os-commander, to
   watch the orchestrator or answer its prompts.  C-c C-c interrupts it;
@@ -112,10 +112,26 @@ NAVIGATING CODE
     were written for.  If one is installed anyway, Emacs's own is put in
     place over it the first time it's used.
 
-  C and C++ (Linux kernel style: tabs, 8 wide):
-    C-c C-d m       man page for the symbol at point (section 3; needs
-                    pacman -S man-pages)
-    C-c C-d C-m     the same, in a frame of its own
+  C and C++: Linux kernel style (tabs, 8 wide).
+
+  Documentation, the same key in every language:
+    C-c C-d d       docs for the symbol at point, in another window
+                    (C-c C-d C-d too; SLIME's key)
+      Emacs Lisp    *Help*, at once (also in IELM)
+      Common Lisp   SLIME's own
+      C, C++        the man page, section 3 (pacman -S man-pages);
+                    std::strlen is strlen(3)
+      Python        pydoc
+      Go            go doc (go-ts-mode's docstring command: M-x)
+      Rust          the local rustdoc (rustup component add rust-docs),
+                    in eww: a path opens its page, a bare name the page
+                    of that item (it asks when several share the name);
+                    C-u first for this project's docs (cargo doc)
+      Lua           the reference manual for the installed version,
+                    online, at the function
+
+  Links open in eww (browse-url); M-x embr-browse for a page that needs
+  a real browser.
 
   Find a file:
     C-c p f         in the project (project.el, git's file list)

@@ -34,6 +34,26 @@
 For `prog-mode-hook'; with `delete-trailing-lines' it also drops blank
 lines at the end of the file."
     (add-hook 'before-save-hook #'delete-trailing-whitespace nil t))
+  ;; For C-c C-d d (below): the name at point, and a command's output.
+  (defun my/dotted-name-at-point ()
+    "Return the dotted name at point, like os.path.join, or nil."
+    (save-excursion
+      (skip-chars-backward "[:alnum:]_.")
+      (let ((start (point)))
+        (skip-chars-forward "[:alnum:]_.")
+        (let ((name (string-trim (buffer-substring-no-properties start (point))
+                                 "\\.+" "\\.+")))
+          (unless (string-empty-p name) name)))))
+  (defun my/show-doc-command (title program &rest args)
+    "Show the output of PROGRAM with ARGS in another window.
+The buffer is called *TITLE* and is read-only."
+    (with-current-buffer (get-buffer-create (format "*%s*" title))
+      (let ((inhibit-read-only t))
+        (erase-buffer)
+        (apply #'call-process program nil t nil args)
+        (goto-char (point-min)))
+      (special-mode)
+      (display-buffer (current-buffer))))
   :hook (prog-mode . my/delete-trailing-whitespace-on-save))
 
 (use-package executable
@@ -114,17 +134,20 @@ reboot clears them; the next \\[xref-find-definitions] makes them again."
   (defun my/cargo-root ()
     "Return the directory of the nearest Cargo.toml, or nil."
     (locate-dominating-file default-directory "Cargo.toml"))
+  (defun my/cargo-metadata (root)
+    "Return `cargo metadata' for the Cargo package at ROOT, as an alist."
+    (let ((default-directory root))
+      (ignore-errors
+        (json-parse-string
+         (mapconcat #'identity
+                    (process-lines "cargo" "metadata" "--no-deps"
+                                   "--format-version" "1")
+                    "")
+         :object-type 'alist :array-type 'list))))
   (defun my/cargo-binary (root)
     "Return the debug binary of the Cargo package at ROOT, or nil.
 The path is relative to ROOT; it is where `cargo build' puts it."
-    (let* ((default-directory root)
-           (meta (ignore-errors
-                   (json-parse-string
-                    (mapconcat #'identity
-                               (process-lines "cargo" "metadata" "--no-deps"
-                                              "--format-version" "1")
-                               "")
-                    :object-type 'alist :array-type 'list)))
+    (let* ((meta (my/cargo-metadata root))
            (package (seq-find
                      (lambda (p)
                        (file-equal-p (file-name-directory
@@ -200,11 +223,13 @@ only when Emacs knows the grammar's source; new buffers then use it."
   ;; points every mode at its tree-sitter version.
   (customize-set-variable 'treesit-enabled-modes t))
 
-;; C and C++: Linux kernel style, tabs 8 wide, and the C library's man
-;; pages (pacman -S man-pages).
-;;
-;;   C-c C-d m     man page for the symbol at point (section 3)
-;;   C-c C-d C-m   the same, in a frame of its own
+;; C-c C-d d (or C-c C-d C-d), in every language: the documentation for
+;; the symbol at point, in another window.  SLIME's key; init-lisp gives it
+;; to Emacs Lisp.  Here: man pages for C and C++, pydoc for Python, go doc
+;; for Go, the reference manual for Lua and the local rustdoc for Rust.
+
+;; C and C++: Linux kernel style, tabs 8 wide; C-c C-d d is the C
+;; library's man page, section 3 (pacman -S man-pages).
 (use-package c-ts-mode
   :ensure nil
   :defer t
@@ -213,32 +238,207 @@ only when Emacs knows the grammar's source; new buffers then use it."
     "Indent this buffer with tabs, 8 columns wide, as Linux does."
     (setq-local indent-tabs-mode t
                 tab-width 8))
-  (defun my/man-at-point (&optional new-frame)
-    "Show the man page, section 3, for the symbol at point.
-With NEW-FRAME, show it in a frame of its own."
+  (defun my/man-at-point ()
+    "Show the man page, section 3, for the name at point.
+A C++ qualified name means its last part: std::strlen is strlen(3),
+wherever point is on it."
     (interactive)
-    (require 'man)
-    (defvar Man-notify-method)
-    (let ((symbol (thing-at-point 'symbol t))
-          (Man-notify-method (if new-frame 'newframe Man-notify-method)))
-      (unless symbol
-        (user-error "No symbol at point"))
-      (man (format "3 %s" symbol))))
-  (defun my/man-frame ()
-    "Show the man page, section 3, for the symbol at point in a new frame."
-    (interactive)
-    (my/man-at-point t))
+    (let ((name (save-excursion
+                  (skip-chars-backward "[:alnum:]_:")
+                  (let ((start (point)))
+                    (skip-chars-forward "[:alnum:]_:")
+                    (car (last (split-string
+                                (buffer-substring-no-properties start (point))
+                                "::" t)))))))
+      (unless name
+        (user-error "No name at point"))
+      (man (format "3 %s" name))))
   :custom
   ;; one style for C and C++: c++-ts-mode reads these too
   (c-ts-mode-indent-style 'linux)
   (c-ts-mode-indent-offset 8)
   :hook ((c-ts-mode c++-ts-mode) . my/c-ts-style)
   :bind (:map c-ts-mode-map
-         ("C-c C-d m"   . my/man-at-point)
-         ("C-c C-d C-m" . my/man-frame)
+         ("C-c C-d d"   . my/man-at-point)
+         ("C-c C-d C-d" . my/man-at-point)
          :map c++-ts-mode-map
-         ("C-c C-d m"   . my/man-at-point)
-         ("C-c C-d C-m" . my/man-frame)))
+         ("C-c C-d d"   . my/man-at-point)
+         ("C-c C-d C-d" . my/man-at-point)))
+
+;; Python: C-c C-d d is pydoc for the name at point, dotted names too
+;; (os.path.join), from the mode's own interpreter, so a virtualenv's
+;; packages are found.  It replaces python-describe-at-point on C-c C-d,
+;; which needs a running Python REPL.
+(use-package python
+  :ensure nil
+  :defer t
+  :preface
+  (defun my/pydoc-at-point ()
+    "Show pydoc's documentation for the dotted name at point."
+    (interactive)
+    (let ((name (or (my/dotted-name-at-point)
+                    (user-error "No name at point"))))
+      (my/show-doc-command (format "pydoc %s" name)
+                           python-shell-interpreter "-m" "pydoc" name)))
+  :config
+  ;; In :config, not :bind: C-c C-d must stop being a command before it
+  ;; can be a prefix.
+  (keymap-unset python-base-mode-map "C-c C-d" t)
+  (keymap-set python-base-mode-map "C-c C-d d" #'my/pydoc-at-point)
+  (keymap-set python-base-mode-map "C-c C-d C-d" #'my/pydoc-at-point))
+
+;; Rust: C-c C-d d is the local rustdoc, in eww (browse-url).  A path
+;; (std::fs::read_to_string) opens its page; a bare name (Vec) the page of
+;; the item with that name, asking which when several share it.  The
+;; standard library's docs; C-u C-c C-d d looks in the project's instead
+;; (its crate and every dependency, once cargo doc has built them).
+;; rustdoc's own search page needs JavaScript, which eww lacks, so names
+;; are found by their page files.
+(use-package rust-ts-mode
+  :ensure nil
+  :defer t
+  :preface
+  (defun my/rust-path-at-point ()
+    "Return the Rust path at point, like std::fs::read_to_string, or nil."
+    (save-excursion
+      (skip-chars-backward "[:alnum:]_:")
+      (let ((start (point)))
+        (skip-chars-forward "[:alnum:]_:")
+        (let ((path (string-trim (buffer-substring-no-properties start (point))
+                                 ":+" ":+")))
+          (unless (string-empty-p path) path)))))
+  (defun my/rustup-doc-file (topic)
+    "Return rustup's local documentation file for TOPIC, or nil."
+    (let ((file (car (last (ignore-errors
+                             (process-lines "rustup" "doc" "--path" topic))))))
+      (and file (file-exists-p file) file)))
+  (defun my/rustdoc-page (path)
+    "Return the local rustdoc page for PATH, like std::fs, or nil."
+    (and (string-search "::" path) (my/rustup-doc-file path)))
+  (defun my/rustdoc-std-directory ()
+    "Return the directory of the standard library's local rustdoc, or nil."
+    (when-let* ((index (my/rustup-doc-file "std")))
+      (file-name-directory (directory-file-name (file-name-directory index)))))
+  (defun my/rustdoc-project-directory ()
+    "Return this Cargo project's target/doc directory, or nil."
+    (when-let* ((root (my/cargo-root))
+                (doc (expand-file-name
+                      "doc" (alist-get 'target_directory
+                                       (my/cargo-metadata root))))
+                ((file-directory-p doc)))
+      doc))
+  (defun my/rustdoc-pages (directory name)
+    "Return the rustdoc pages under DIRECTORY for the items called NAME.
+The file names are relative to DIRECTORY, std's first.  A core or alloc
+page that std re-exports, and a redirect stub, are left out."
+    (let* ((pages (mapcar (lambda (file) (file-relative-name file directory))
+                          ;; Over 1 KiB: a smaller page is a redirect stub.
+                          (ignore-errors
+                            (process-lines
+                             "find" directory
+                             "(" "-name" (format "*.%s.html" name)
+                             "-o" "-path" (format "*/%s/index.html" name)
+                             ")" "-size" "+1k"))))
+           (std (mapcar (lambda (page) (string-remove-prefix "std/" page))
+                        (seq-filter (lambda (page)
+                                      (string-prefix-p "std/" page))
+                                    pages))))
+      (sort (seq-remove (lambda (page)
+                          (and (string-match "\\`\\(?:core\\|alloc\\)/" page)
+                               (member (substring page (match-end 0)) std)))
+                        pages)
+            :key (lambda (page)
+                   (list (if (string-prefix-p "std/" page) 0 1) page)))))
+  (defun my/rustdoc-find (path project)
+    "Return the rustdoc page for the last name in PATH.
+Look in the standard library's docs, or if PROJECT is non-nil in the
+project's.  PATH's modules (fs in fs::read_to_string) narrow the pages;
+ask which one when several are left."
+    (let* ((directory
+            (if project
+                (or (my/rustdoc-project-directory)
+                    (user-error "No project docs yet: cargo doc"))
+              (or (my/rustdoc-std-directory)
+                  (user-error "No rustdoc: rustup component add rust-docs"))))
+           (parts (split-string path "::" t))
+           (name (car (last parts)))
+           (pages (or (my/rustdoc-pages directory name)
+                      (user-error "No rustdoc page for %s" name)))
+           ;; fs::read_to_string: only the pages under a fs/ directory
+           (module (and (cdr parts)
+                        (concat "/" (string-join (butlast parts) "/") "/")))
+           (pages (or (and module
+                           (seq-filter (lambda (page)
+                                         (string-search module
+                                                        (concat "/" page)))
+                                       pages))
+                      pages)))
+      (expand-file-name
+       (if (cdr pages)
+           (completing-read (format-prompt "Rustdoc for %s" (car pages) name)
+                            pages nil t nil nil (car pages))
+         (car pages))
+       directory)))
+  (defun my/rustdoc-at-point (&optional project)
+    "Show the local rustdoc for the Rust path or name at point.
+A standard library path opens its page; otherwise the page of the item
+with the path's last name.  With prefix argument PROJECT, look in the
+project's docs instead of the standard library's."
+    (interactive "P")
+    (let* ((path (or (my/rust-path-at-point)
+                     (user-error "No name at point")))
+           (page (or (and (not project) (my/rustdoc-page path))
+                     (my/rustdoc-find path project))))
+      (browse-url (concat "file://" page))))
+  :bind (:map rust-ts-mode-map
+         ("C-c C-d d"   . my/rustdoc-at-point)
+         ("C-c C-d C-d" . my/rustdoc-at-point)))
+
+;; Go: C-c C-d d is go doc for the name at point (fmt.Println, or a name
+;; in this package).  It takes C-c C-d from go-ts-mode-docstring, which
+;; stays on M-x.
+(use-package go-ts-mode
+  :ensure nil
+  :defer t
+  :preface
+  (defun my/go-doc-at-point ()
+    "Show go doc's documentation for the name at point."
+    (interactive)
+    (let ((name (or (my/dotted-name-at-point)
+                    (user-error "No name at point"))))
+      (my/show-doc-command (format "go doc %s" name) "go" "doc" name)))
+  :config
+  ;; In :config, not :bind: C-c C-d must stop being a command before it
+  ;; can be a prefix.
+  (keymap-unset go-ts-mode-map "C-c C-d" t)
+  (keymap-set go-ts-mode-map "C-c C-d d" #'my/go-doc-at-point)
+  (keymap-set go-ts-mode-map "C-c C-d C-d" #'my/go-doc-at-point))
+
+;; Lua: C-c C-d d opens the reference manual of the installed Lua's
+;; version in eww, at the standard function at point (string.format,
+;; print).  Online, since Lua ships no local manual.
+(use-package lua-ts-mode
+  :ensure nil
+  :defer t
+  :preface
+  (defun my/lua-version ()
+    "Return the installed Lua's version, like \"5.4\", or nil."
+    (let ((line (car (ignore-errors (process-lines "lua" "-v")))))
+      (and line
+           (string-match "Lua \\([0-9]+\\.[0-9]+\\)" line)
+           (match-string 1 line))))
+  (defun my/lua-doc-at-point ()
+    "Show the Lua reference manual at the standard function at point."
+    (interactive)
+    (let ((name (or (my/dotted-name-at-point)
+                    (user-error "No name at point"))))
+      (browse-url (format "https://www.lua.org/manual/%s/manual.html#pdf-%s"
+                          (or (my/lua-version)
+                              (user-error "No lua on PATH"))
+                          name))))
+  :bind (:map lua-ts-mode-map
+         ("C-c C-d d"   . my/lua-doc-at-point)
+         ("C-c C-d C-d" . my/lua-doc-at-point)))
 
 (provide 'init-code)
 ;;; init-code.el ends here

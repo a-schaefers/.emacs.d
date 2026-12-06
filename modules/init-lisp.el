@@ -68,6 +68,36 @@
   :defer t
   :init (setq inferior-lisp-program "sbcl"))
 
+;; C-c C-d d (or C-c C-d C-d): the documentation for the symbol at point,
+;; as SLIME has it, in Emacs Lisp too (init-code gives it to C, C++,
+;; Python and Rust).
+(use-package elisp-mode
+  :ensure nil
+  :preface
+  (defun my/describe-symbol-at-point ()
+    "Describe the symbol at point, as \\[describe-symbol] would.
+Without asking, like the other languages' C-c C-d d; with no known
+symbol at point, ask for one."
+    (interactive)
+    (let ((symbol (symbol-at-point)))
+      (if (and symbol (or (fboundp symbol) (boundp symbol) (facep symbol)
+                          (get symbol 'variable-documentation)))
+          (describe-symbol symbol)
+        (call-interactively #'describe-symbol))))
+  :bind (:map emacs-lisp-mode-map
+         ("C-c C-d d"   . my/describe-symbol-at-point)
+         ("C-c C-d C-d" . my/describe-symbol-at-point)
+         :map lisp-interaction-mode-map
+         ("C-c C-d d"   . my/describe-symbol-at-point)
+         ("C-c C-d C-d" . my/describe-symbol-at-point)))
+
+(use-package ielm
+  :ensure nil
+  :defer t
+  :bind (:map ielm-map
+         ("C-c C-d d"   . my/describe-symbol-at-point)
+         ("C-c C-d C-d" . my/describe-symbol-at-point)))
+
 ;; Structural editing, just in case: Emacs Lisp and Common Lisp only.
 (use-package paredit
   :ensure t

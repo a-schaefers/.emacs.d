@@ -1,9 +1,9 @@
-;;; init-media.el --- EMMS, Jellyfin, elcava and the embr browser -*- lexical-binding: t; no-byte-compile: t; -*-
+;;; init-media.el --- EMMS, Jellyfin, elcava, eww and the embr browser -*- lexical-binding: t; no-byte-compile: t; -*-
 
 ;;; Commentary:
 ;;
-;; Music and video through EMMS and mpv, my Jellyfin library, and embr as
-;; the browser for links.
+;; Music and video through EMMS and mpv, my Jellyfin library; eww for
+;; links and documentation, embr for pages that need a real browser.
 
 ;;; Code:
 
@@ -63,15 +63,24 @@
   :config
   (setq elcava-style 'spectrum))
 
-;; embr: a real browser rendered inside Emacs, and the default for links.
+;; Links open in eww: plain, fast, and good for documentation (rustdoc,
+;; Python's, the Emacs manuals online).  A page that needs JavaScript goes
+;; to embr: M-x embr-browse.
+(use-package browse-url
+  :ensure nil
+  :defer t
+  :custom
+  (browse-url-browser-function #'eww-browse-url))
+
+;; embr: a real browser (Chromium) rendered inside Emacs, for pages that
+;; need one.
 (use-package embr
   ;; :ensure (:host github :repo "emacs-os/embr.el" :files ("*.el" "*.py" "*.sh"))
   :ensure (:repo "~/repos/embr" :files ("*.el" "*.py" "*.sh"))
   :defer t
   ;; :hook (embr-mode . embr-vimium-mode)
   :init
-  (setq browse-url-browser-function #'embr-browse ; autoloaded
-        embr-passwd-encrypt-to "389CB015A05696CC") ; GPG key for its password vault
+  (setq embr-passwd-encrypt-to "389CB015A05696CC") ; GPG key for its password vault
   :config
   (setq embr-browser-engine 'cloakbrowser
         embr-hover-rate 60
