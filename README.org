@@ -3,7 +3,7 @@
 
 [[https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec][https://github.com/user-attachments/assets/c2482042-abe0-4584-bb7e-ff5a1a88548a?.gif]]
 
-An LLM drives this Emacs as a Lisp machine over [[https://github.com/emacs-os/emacs-os-mcp][emacs-os-mcp]] and gives
+[[https://github.com/user-attachments/assets/6a88b74d-d1c2-4f6a-b4b5-da19ab8735ec][An LLM drives this Emacs as a Lisp machine]] over emacs-os-mcp and gives
 a tour: the manual, Rust with rust-analyzer, a bug found and fixed in the
 dape debugger, music, a movie and a web browser, all inside Emacs.
 
