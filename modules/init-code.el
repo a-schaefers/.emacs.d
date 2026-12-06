@@ -27,14 +27,57 @@
 
 ;; Code is saved without trailing whitespace (not text: Markdown's
 ;; two-space line breaks), and a file starting with #! turns executable.
+;; Not the whitespace inside a string: the spaces that end a line of a
+;; multiline string or a heredoc are the program's data, and a save
+;; must not change what it prints.
 (use-package prog-mode
   :ensure nil
   :preface
+  (defun my/treesit-string-at-p (position)
+    "Return t if tree-sitter has POSITION inside a string or a heredoc.
+Return nil in a buffer without a parser."
+    (and (treesit-available-p)
+         (treesit-parser-list)
+         (treesit-parent-until
+          (treesit-node-on position position)
+          (lambda (node)
+            (and (string-match-p "string\\|heredoc\\|sigil\\|quoted"
+                                 (treesit-node-type node))
+                 (< (treesit-node-start node)
+                    position
+                    (treesit-node-end node))))
+          t)
+         t))
+  (defun my/in-string-p (position)
+    "Return t if POSITION is inside a string literal, a heredoc included.
+Emacs's syntax scan and the tree-sitter parse are both asked, and
+either saying so is enough: each misses strings the other knows."
+    (or (and (nth 3 (save-excursion (syntax-ppss position))) t)
+        (my/treesit-string-at-p position)))
+  (defun my/delete-trailing-whitespace ()
+    "Delete trailing whitespace in this buffer, except inside strings.
+As `delete-trailing-whitespace' does, the blank lines at the end of the
+buffer too (`delete-trailing-lines'), but leave a string's own lines as
+they are.  For `before-save-hook'."
+    (save-excursion
+      (save-match-data
+        (goto-char (point-min))
+        (while (re-search-forward "[ \t]+$" nil t)
+          (let ((start (match-beginning 0))
+                (end (match-end 0)))
+            (unless (or (my/in-string-p start) (my/in-string-p end))
+              (delete-region start end))))
+        (when (and delete-trailing-lines
+                   ;; really the end of the buffer, not of a narrowing
+                   (= (goto-char (point-max)) (1+ (buffer-size)))
+                   (<= (skip-chars-backward "\n") -2)
+                   (not (my/in-string-p (point))))
+          (delete-region (1+ (point)) (point-max))))))
   (defun my/delete-trailing-whitespace-on-save ()
     "Delete trailing whitespace whenever this buffer is saved.
 For `prog-mode-hook'; with `delete-trailing-lines' it also drops blank
-lines at the end of the file."
-    (add-hook 'before-save-hook #'delete-trailing-whitespace nil t))
+lines at the end of the file.  Whitespace inside a string stays."
+    (add-hook 'before-save-hook #'my/delete-trailing-whitespace nil t))
   ;; For C-c C-d m (below): the name at point, and a command's output.
   (defun my/dotted-name-at-point ()
     "Return the dotted name at point, like os.path.join, or nil."
@@ -212,19 +255,48 @@ For `after-change-major-mode-hook'; nothing until the search has loaded."
 
 ;; M-. M-, M-? in any language without a language server: the first M-.
 ;; in a project tags its files, and saves keep the tags current.  The tags
-;; files go to the temp directory, not into the projects.  Universal Ctags,
+;; files go to the temp directory, not into the projects: to a directory
+;; of your own there, closed to everyone else, since a tags file holds
+;; lines of the source and the temp directory is shared.  Universal Ctags,
 ;; when installed, does the tagging: it knows more languages than etags.
 (use-package etags-regen
   :ensure nil
   :demand t
   :preface
+  (defun my/tags-directory ()
+    "Return the directory the tags files go in, making it if need be.
+It is in the temp directory and this user's alone (mode 700).  A
+directory of that name that is someone else's, or a link, is an error
+and not used."
+    (let ((directory (expand-file-name (format "emacs-tags-%d/" (user-uid))
+                                       temporary-file-directory)))
+      (with-file-modes #o700
+        (make-directory directory t))
+      (let ((attributes (file-attributes directory 'integer)))
+        ;; `file-attributes' does not follow a link: its type is t only
+        ;; for a real directory.
+        (unless (and (eq (file-attribute-type attributes) t)
+                     (eql (file-attribute-user-id attributes) (user-uid)))
+          (error "Tags directory %s is not yours" directory)))
+      (unless (zerop (logand #o077 (file-modes directory 'nofollow)))
+        (set-file-modes directory #o700))
+      directory))
   (defun my/etags-regen-tags-file (root)
-    "Return the tags file for the project at ROOT, in the temp directory.
+    "Return the tags file for the project at ROOT, in `my/tags-directory'.
 This keeps TAGS files out of the projects and their git status.  A
 reboot clears them; the next \\[xref-find-definitions] makes them again."
     (let ((root (file-name-as-directory (expand-file-name root))))
-      (expand-file-name (format "emacs-tags-%s" (md5 root))
-                        temporary-file-directory)))
+      (expand-file-name (md5 root) (my/tags-directory))))
+  ;; Emacs's own bug (etags-regen.el, still there in 32.0.50): after a
+  ;; save it hands the file's name to the shell unquoted, so in a
+  ;; directory with a space in its name the file's tags are dropped and
+  ;; never made again.  Quote the name on its way in; a name that needs
+  ;; no quoting passes as it is.  To go when Emacs quotes it itself.
+  (defun my/etags-regen-quote-file-names (file-names)
+    "Return FILE-NAMES quoted for the shell, local parts only.
+A `:filter-args' advice for `etags-regen--append-tags'."
+    (mapcar (lambda (file) (shell-quote-argument (file-local-name file)))
+            file-names))
   (defun my/universal-ctags-p ()
     "Return t if the ctags on PATH is Universal Ctags."
     (and (executable-find "ctags")
@@ -234,6 +306,8 @@ reboot clears them; the next \\[xref-find-definitions] makes them again."
   :custom
   (etags-regen-tags-file #'my/etags-regen-tags-file)
   :config
+  (advice-add 'etags-regen--append-tags :filter-args
+              #'my/etags-regen-quote-file-names)
   (when (my/universal-ctags-p)
     (setq etags-regen-program "ctags -e")
     ;; the default list is etags's languages; these are ctags's too
