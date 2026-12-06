@@ -16,7 +16,8 @@
 
   when the AI needs to see more, we build an MCP tool, not install a package
 
-  no LSP, no tree-sitter, no linters -- for Lisp the REPL is the IDE
+  no LSP, no tree-sitter, no linters -- for Lisp the REPL is the IDE; for
+  everything else, tags, ripgrep and Magit
 
   prefers builtins (project.el, transient, modus, rcirc); a package has to
   earn its place, or be ten years of muscle memory (crux, paredit)
@@ -40,12 +41,12 @@ STRUCTURE
     elpaca              package manager; :ensure works from here on
     look                font, theme, frame (themeit)
     env                 env vars, PATH (env-manager)
-    completion          vertico, orderless
+    completion          vertico, orderless, consult
     review              magit, project.el, shells
     lisp                slime, paredit, crux
     comms               wanderlust, rcirc
     media               emms, jellyfin, elcava, embr
-    ai                  emacs-os-mcp, the emacs-os commander
+    ai                  emacs-os-mcp, the emacs-os commander, minuet
 
   a module that fails is logged in boot-log and skipped; the rest still
   boots.  M-x boot-reload reloads one module in the running Emacs.
@@ -77,6 +78,55 @@ EMACS-OS COMMANDER
   rest.  The header line ends with tmux attach -t emacs-os-commander, to
   watch the orchestrator or answer its prompts.  C-c C-c interrupts it;
   M-p / M-n walk the history.
+
+
+NAVIGATING CODE
+---------------
+
+  Any language, no language server: consult and ripgrep to find and
+  search, tags to jump to definitions, Magit to review.  Lisp has more
+  (SLIME, below).
+
+  Find a file:
+    C-c p f         in the project (project.el, git's file list)
+    C-c f f         in the project, or this directory outside one
+                    (ripgrep's file list, dotfiles too, not .gitignore's)
+                    both match fuzzily as you type: "ut py" or "utpy"
+                    finds pkg/util.py
+
+  Search:
+    C-s / C-r       this buffer (consult-line): every matching line,
+                    previewed as you move; words in any order, each
+                    literal or a regexp (not fuzzy)
+      C-s / C-r     in it: next / previous match
+      C-s           on an empty prompt: the last search again
+    C-c p s g       inside every file of the project, live as you type
+                    (consult-ripgrep)
+    C-x p g         the same, once, into an xref buffer (ripgrep)
+    C-M-s / C-M-r   isearch, by regexp
+
+  Definitions (tags; Emacs Lisp and SLIME use their own, smarter M-.):
+    M-.             jump to the definition at point
+    M-,             back
+    M-?             references (a ripgrep search for the name)
+
+    The first M-. in a project tags its files, and every save keeps the
+    tags current (etags-regen-mode).  Universal Ctags does the tagging
+    when it's installed (pacman -S ctags) and knows JS, TS, shell and
+    more; otherwise Emacs's own etags.  The tags files live in the temp
+    directory, never in the project.  Tags know names, not types: five
+    methods called spin, and M-. asks which.
+
+  Review:
+    M-x magit       Magit status (also C-x g): stage, commit, diff, log,
+                    blame
+    e               in Magit, ediff the file at point, side by side
+    M-x ediff       compare any two files, side by side
+
+  Write code in a pinch (minuet, an AI completion on demand):
+    M-/             complete at point
+    C-u M-/         next backend: DeepInfra -> Ollama (local) -> hippie
+    TAB / M-a / M-w accept it / a line / a word     M-e  dismiss
 
 
 SLIME
@@ -213,7 +263,7 @@ KEYBINDS
   C-c i           edit init.el
   F5              compile
   C-<return>      shell in current dir (better-shell-lite)
-  C-c p           project prefix (project.el, same as C-x p)
+  C-c p           project prefix (project.el's C-x p, plus C-c p s g)
 
   Window management:
     C-1             delete-other-windows
