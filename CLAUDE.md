@@ -16,8 +16,8 @@ Layout:
 - `modules/` -- the configuration, one file per concern
   (`init-defaults.el`, `init-elpaca.el`, `init-look.el`, `init-env.el`,
   `init-completion.el`, `init-review.el`, `init-code.el`, `init-web.el`,
-  `init-langs.el`, `init-lsp.el`, `init-lisp.el`, `init-comms.el`,
-  `init-media.el`, `init-ai.el`);
+  `init-langs.el`, `init-lsp.el`, `init-dap.el`, `init-lisp.el`,
+  `init-comms.el`, `init-media.el`, `init-ai.el`);
   `use-package` forms only.
 - `personal-example.el` -- template for `~/.personal.el` (below).
 - `lib/` -- small local libraries (code, not configuration) loaded with
@@ -95,8 +95,13 @@ tools, the habits, env-manager) is in the owner's global
   language's manual, query-replace or indentation otherwise. A new key
   goes in `my/code-keys` with both paths. Nothing in the echo area: the
   server's docs go in eldoc-box, diagnostics on their line (sideline).
-- No lsp-mode, no IDE packages (dap, treemacs, projectile and the like).
-  Do not propose them.
+- Debug adapters are the same kind of optional layer (`init-dap`): F7
+  starts dape when an adapter for the language is installed
+  (`my/dape-adapters`) and GUD (gdb, rust-gdb, pdb) otherwise; C-u F7
+  is GUD always. Adapters F7 fetches go in `dape-adapter-dir`
+  (`~/.emacs.d/debug-adapters`, untracked).
+- No lsp-mode, no IDE packages (dap-mode, treemacs, projectile and the
+  like). Do not propose them.
 - Tree-sitter is on, built in (`init-code`): `treesit-enabled-modes` t and
   grammars installed by Emacs itself, pinned, into
   `~/.emacs.d/tree-sitter`. Never rely on distro grammars or treesit-auto.
@@ -126,6 +131,7 @@ for f in init.el \
          modules/init-web.el \
          modules/init-langs.el \
          modules/init-lsp.el \
+         modules/init-dap.el \
          modules/init-lisp.el \
          modules/init-comms.el \
          modules/init-media.el \

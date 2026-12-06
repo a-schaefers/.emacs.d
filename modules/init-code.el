@@ -243,7 +243,8 @@ reboot clears them; the next \\[xref-find-definitions] makes them again."
                     "kt" "kts" "ex" "exs" "jl" "ml" "mli" "clj" "cljs"))))
   (etags-regen-mode 1))
 
-;; Debuggers, all through GUD, the built-in debugger front end:
+;; Debuggers through GUD, the built-in debugger front end: what F7 starts
+;; when no debug adapter is installed (init-dap), and C-u F7 always.
 ;;
 ;;   M-x gdb          C and C++ (build with -g -O0): source, locals, stack,
 ;;                    breakpoints and the program's I/O in one layout
