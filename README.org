@@ -20,11 +20,11 @@ dape debugger, music, a movie and a web browser, all inside Emacs.
 [[file:images/promo/eaalm-2.jpg]]
 
 #+BEGIN_QUOTE
-There were once machines that ran Lisp all the way down: you could open
-any part of them, change it, and keep working. They are gone, but Emacs
-never forgot them. Now an AI sits at the keyboard, writes the Lisp and
-drives the machine, while you sit beside it, read every change, and keep
-the last word. This is that machine.
+In 1958 John McCarthy sat down to design a language. He based it on lambda
+calculus. He called it Lisp. The paper came out in 1960. It was called
+"Recursive Functions of Symbolic Expressions and Their Computation by
+Machine." The core idea was simple. Lists were data. Lists were also code.
+The language could rewrite itself.
 #+END_QUOTE
 
 A GNU Emacs 31 configuration for people who want Emacs to be the whole
