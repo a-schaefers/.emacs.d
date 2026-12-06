@@ -8,7 +8,8 @@
 ;;; Code:
 
 (defvar my/projects "~/repos"
-  "Where my repositories live, for Magit and project.el.")
+  "Directory holding your repositories, for Magit and project.el.
+Set it in `boot-personal-file' when yours live elsewhere.")
 
 ;; We're code reviewers now; this is the IDE.
 (use-package magit

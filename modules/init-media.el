@@ -2,7 +2,7 @@
 
 ;;; Commentary:
 ;;
-;; Music and video through EMMS and mpv, my Jellyfin library; eww for
+;; Music and video through EMMS and mpv, a Jellyfin library; eww for
 ;; links and documentation, embr for pages that need a real browser.
 
 ;;; Code:
@@ -20,14 +20,11 @@
         emms-player-list '(emms-player-mpv)
         emms-player-mpv-parameters '("--no-video")))
 
-;; Jellyfin API client (used by jellyfin-emms-mpv).
-;; ~/.authinfo:
-;;   machine blackpearl.tilapia-koi.ts.net login USERNAME password PASSWORD
-;; Local clones are named without ".el": Elpaca strips that suffix from a
-;; local :repo, so a clone named foo.el would be looked for as foo.
+;; Jellyfin API client (used by jellyfin-emms-mpv).  The server goes in
+;; ~/.personal.el (`jellyfin-server-url'), the account in ~/.authinfo:
+;;   machine JELLYFIN-HOST login USERNAME password PASSWORD
 (use-package jellyfin
-  ;; :ensure (:host github :repo "emacs-os/jellyfin.el")
-  :ensure (:repo "~/repos/jellyfin")
+  :ensure (:host github :repo "emacs-os/jellyfin.el")
   :defer t)
 
 ;; mpv inside an Emacs buffer (canvas images, Emacs 32).  Builds its C
@@ -35,22 +32,18 @@
 ;; In the video buffer mpv's own keys apply: SPC pause, LEFT/RIGHT 5 s,
 ;; UP/DOWN 1 min, j subtitles, # audio track, q quit.
 (use-package mpv-canvas
-  ;; :ensure (:host github :repo "emacs-os/mpv-canvas"
-  ;;          :files ("*.el" "native/*.c" "native/Makefile"))
-  :ensure (:repo "~/repos/mpv-canvas"
+  :ensure (:host github :repo "emacs-os/mpv-canvas"
            :files ("*.el" "native/*.c" "native/Makefile"))
   :defer t)
 
-;; M-x jellyfin-*: browse and play my Jellyfin library through EMMS and mpv.
+;; M-x jellyfin-*: browse and play a Jellyfin library through EMMS and mpv.
 ;; Movies and shows play inside Emacs where canvas images exist (Emacs 32),
 ;; in an mpv window otherwise (`jellyfin-video-player', default auto).
 (use-package jellyfin-emms-mpv
-  ;; :ensure (:host github :repo "emacs-os/jellyfin-emms-mpv.el")
-  :ensure (:repo "~/repos/jellyfin-emms-mpv")
+  :ensure (:host github :repo "emacs-os/jellyfin-emms-mpv.el")
   :defer t
   :config
-  (setq jellyfin-server-url "https://blackpearl.tilapia-koi.ts.net"
-        jellyfin-completing-read-preview t
+  (setq jellyfin-completing-read-preview t
         jellyfin-preferred-language "eng"
         jellyfin-subtitles t
         jellyfin-emms-cover-art t
@@ -73,14 +66,12 @@
   (browse-url-browser-function #'eww-browse-url))
 
 ;; embr: a real browser (Chromium) rendered inside Emacs, for pages that
-;; need one.
+;; need one.  The GPG key for its password vault goes in ~/.personal.el
+;; (`embr-passwd-encrypt-to').
 (use-package embr
-  ;; :ensure (:host github :repo "emacs-os/embr.el" :files ("*.el" "*.py" "*.sh"))
-  :ensure (:repo "~/repos/embr" :files ("*.el" "*.py" "*.sh"))
+  :ensure (:host github :repo "emacs-os/embr.el" :files ("*.el" "*.py" "*.sh"))
   :defer t
   ;; :hook (embr-mode . embr-vimium-mode)
-  :init
-  (setq embr-passwd-encrypt-to "389CB015A05696CC") ; GPG key for its password vault
   :config
   (setq embr-browser-engine 'cloakbrowser
         embr-hover-rate 60

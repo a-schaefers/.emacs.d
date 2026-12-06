@@ -3,7 +3,9 @@
 ;;; Commentary:
 ;;
 ;; The module manifest: modules/NAME.el, loaded in order.  A module that
-;; fails is logged and skipped so the rest still boots.  See README.org.
+;; fails is logged and skipped so the rest still boots.  Personal settings
+;; (name, accounts, servers) live outside the repository, in
+;; `boot-personal-file', loaded first.  See README.org.
 
 ;;; Code:
 
@@ -11,6 +13,11 @@
 
 (defvar boot-modules-directory (locate-user-emacs-file "modules/")
   "Directory holding the modules, init-NAME.el each.")
+
+(defvar boot-personal-file "~/.personal.el"
+  "File of personal settings, loaded before the modules when it exists.
+It holds what is yours rather than the config's: your name, accounts,
+servers, local clones.  See personal-example.el.")
 
 (defvar boot-log nil
   "Modules loaded by `boot', in order.
@@ -21,8 +28,11 @@ Each element is (MODULE SECONDS ERROR); ERROR is nil when MODULE loaded.")
 `boot-reload' removes them before it evaluates MODULE again.")
 
 (defun boot--file (module)
-  "Return the file name, without extension, of MODULE."
-  (expand-file-name (symbol-name module) boot-modules-directory))
+  "Return the file name, without extension, of MODULE.
+The module `personal' is `boot-personal-file'."
+  (if (eq module 'personal)
+      (file-name-sans-extension (expand-file-name boot-personal-file))
+    (expand-file-name (symbol-name module) boot-modules-directory)))
 
 (defun boot--after-load-functions ()
   "Return every function waiting in `after-load-alist'."
@@ -86,20 +96,30 @@ The result is an alist of (VAR . VALUE) for the VARS that were bound."
           (makunbound var))))
     old))
 
-(defun boot--load (module)
-  "Load MODULE and record its time and any error in `boot-log'.
+(defun boot--record (module function)
+  "Call FUNCTION to load MODULE; record its time and error in `boot-log'.
 An error is shown as a warning and does not stop the boot."
   (let ((start (float-time))
         (err nil))
     (condition-case e
-        (boot--track module
-                     (lambda ()
-                       (require module (boot--file module))))
+        (boot--track module function)
       (error
        (setq err e)
        (display-warning 'boot (format "Module %s failed: %S" module e) :error)))
     (setq boot-log (append boot-log
                            (list (list module (- (float-time) start) err))))))
+
+(defun boot--load (module)
+  "Load MODULE, recording it in `boot-log'."
+  (boot--record module (lambda () (require module (boot--file module)))))
+
+(defun boot-personal ()
+  "Load `boot-personal-file' when it exists, logged as `personal'.
+It loads before Elpaca, so it only sets variables and hooks: no
+`use-package' with `:ensure'.  The modules leave its variables alone."
+  (when (file-exists-p boot-personal-file)
+    (boot--record 'personal
+                  (lambda () (load (boot--file 'personal) nil t)))))
 
 (defmacro boot (&rest modules)
   "Load MODULES, symbols naming modules/MODULE.el, in order.
@@ -108,7 +128,8 @@ Each module's queued Elpaca forms run before the next module loads."
 
 (defun boot-reload (module)
   "Evaluate MODULE, a symbol naming modules/MODULE.el, again.
-What happens, tested in the running Emacs:
+MODULE `personal' is `boot-personal-file'.  What happens, tested in the
+running Emacs:
 
 - The file is loaded, so its top-level forms run again, in order.
 - A top-level `defvar' with a value is reset to it, as \\[eval-defun]
@@ -142,6 +163,8 @@ What happens, tested in the running Emacs:
     (message "Reloaded module %s" module)))
 
 ;;;; Modules
+
+(boot-personal)
 
 (boot init-defaults
       init-elpaca

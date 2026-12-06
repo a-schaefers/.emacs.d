@@ -18,6 +18,7 @@ Layout:
   `init-completion.el`, `init-review.el`, `init-code.el`, `init-web.el`,
   `init-lisp.el`, `init-comms.el`, `init-media.el`, `init-ai.el`);
   `use-package` forms only.
+- `personal-example.el` -- template for `~/.personal.el` (below).
 - `lib/` -- small local libraries (code, not configuration) loaded with
   `:load-path "lib"`:
   `better-defaults.el` (vendored from technomancy), `themeit.el`,
@@ -26,6 +27,16 @@ Layout:
 The startup buffer, the emacs-os commander (a comint REPL to the Workbench
 orchestrator), is its own package in `~/repos/emacs-os-commander`, loaded
 from `init-ai.el` like emacs-os-mcp.
+
+Personal settings never go in the repository. Passwords and tokens live
+in `~/.authinfo`; a package's own init file holds its account where it has
+one (Wanderlust's `~/.wl`); everything else personal (name, nick, servers,
+GPG key ids, local clones) goes in `~/.personal.el` (`boot-personal-file`),
+loaded before the modules and logged in `boot-log` as `personal`. It loads
+before Elpaca, so it only sets variables and hooks. Modules must not set
+the variables it owns (not even with `:custom` or a `setq` in `:config`,
+which would override it); a new personal setting gets a line in
+`personal-example.el` instead.
 
 `boot` loads the modules in manifest order. A module that fails is logged and
 skipped, so the rest still boots. `boot-log` holds (MODULE SECONDS ERROR) for
@@ -98,7 +109,8 @@ for f in init.el \
          modules/init-lisp.el \
          modules/init-comms.el \
          modules/init-media.el \
-         modules/init-ai.el; do
+         modules/init-ai.el \
+         personal-example.el; do
   emacs -Q --batch --eval "(with-temp-buffer (insert-file-contents \"$f\") (emacs-lisp-mode) (check-parens))"
 done
 

@@ -83,10 +83,11 @@ deep dive the AI's codebase.
 
 * Structure
 
-| =early-init.el= | disables package.el for Elpaca                        |
-| =init.el=       | the =boot= macro and the module manifest              |
-| =modules/=      | the config, one file per concern, use-package only    |
-| =lib/=          | small local libraries, loaded with =:load-path "lib"= |
+| =early-init.el=       | disables package.el for Elpaca                        |
+| =init.el=             | the =boot= macro and the module manifest              |
+| =modules/=            | the config, one file per concern, use-package only    |
+| =lib/=                | small local libraries, loaded with =:load-path "lib"= |
+| =personal-example.el= | a template for =~/.personal.el= (below)               |
 
 Modules, loaded in this order by =boot=:
 
@@ -112,6 +113,26 @@ Libraries in =lib/=:
 | themeit           | font, theme, frame and UI settings      |
 | env-manager       | env vars and PATH                       |
 | better-shell-lite | a shell in the current directory        |
+
+* Make it yours
+
+Nothing of mine is in the repository: clone it and it boots, with neutral
+defaults. What is yours lives in your home directory, where git never sees
+it:
+
+| =~/.authinfo=    | passwords and tokens, read through auth-source                                                      |
+| =~/.wl=          | your mail account: Wanderlust's own init file, as Gnus has =~/.gnus.el=                             |
+| =~/.personal.el= | the rest, for packages with no file of their own: your name, IRC nick and channels, Jellyfin server |
+
+Copy =personal-example.el= to =~/.personal.el= and fill in what you use;
+its comments include a =~/.wl= for an IMAP account. It loads before the
+modules (=boot-log= lists it as =personal=, =M-x boot-reload= reloads it),
+and the modules never set its variables, so what you put there wins. It
+can also build packages from your own checkouts in =~/repos= instead of
+GitHub.
+
+The commander is the startup buffer only where Workbench (=wb=) is
+installed; elsewhere Emacs opens as usual.
 
 * Emacs-os commander
 

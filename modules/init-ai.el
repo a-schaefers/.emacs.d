@@ -18,15 +18,14 @@
 ;; or M-x emacs-os-mcp-rename-instance), and whichever holds port 8731
 ;; forwards calls to the others.
 (use-package emacs-os-mcp
-  ;; :ensure (:host github :repo "emacs-os/emacs-os-mcp")
-  :ensure (:repo "~/repos/emacs-os-mcp")
+  :ensure (:host github :repo "emacs-os/emacs-os-mcp")
   :defer t
   :hook (elpaca-after-init . emacs-os-mcp-mode))
 
 ;; The emacs-os commander: the startup buffer, a comint REPL whose other
-;; end is the Workbench orchestrator, running in ~/repos/emacs-os-commander
-;; (the package's own repo; its CLAUDE.md tells the orchestrator how to
-;; answer).  Built for Workbench: https://github.com/a-schaefers/workbench
+;; end is the Workbench orchestrator, running in the package's own
+;; repository (its CLAUDE.md tells the orchestrator how to answer).  Built
+;; for Workbench: https://github.com/a-schaefers/workbench
 ;;
 ;;   F12      show or hide it from anywhere (selects it if in another window)
 ;;   F1       drop it down from the top of the frame, Quake-style, and back
@@ -47,20 +46,23 @@
 ;;
 ;; Token: "machine localhost port 8090 login emacs-os-commander password
 ;; ..." in ~/.authinfo (wb server token add emacs-os-commander --repo
-;; ~/repos/emacs-os-commander).  /answer, /new, /resume, /away, /back and
+;; DIR, DIR being that repository).  /answer, /new, /resume, /away, /back and
 ;; bypass mode also need a delegate token, which only the owner can make:
 ;; wb server token add emacs-os-commander-as-user --as-user, saved as login
 ;; emacs-os-commander-as-user; and wb server answers on for /answer.
 (use-package emacs-os-commander
-  ;; :ensure (:host github :repo "emacs-os/emacs-os-commander")
-  :ensure (:repo "~/repos/emacs-os-commander")
+  :ensure (:host github :repo "emacs-os/emacs-os-commander")
   :commands (emacs-os-commander emacs-os-commander-buffer
              emacs-os-commander-start-orchestrator
              emacs-os-commander-drop-down)
   :bind (("<f12>" . emacs-os-commander-toggle)
          ("<f1>" . emacs-os-commander-drop-down))
   :init
-  (setq initial-buffer-choice #'emacs-os-commander-buffer))
+  ;; The startup buffer only where Workbench is installed; elsewhere the
+  ;; usual startup screen.
+  (if (executable-find "wb")
+      (setq initial-buffer-choice #'emacs-os-commander-buffer)
+    (setq inhibit-startup-screen nil)))
 
 ;; Minuet: AI code completion at point, on demand.  The one IDE-ish
 ;; package here, on purpose: for writing real code in a pinch (in front

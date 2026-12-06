@@ -2,38 +2,21 @@
 
 ;;; Commentary:
 ;;
-;; M-x wl for mail, M-x irc for Libera.
+;; M-x wl for mail, M-x irc for IRC.  Accounts and names live outside
+;; the repository: ~/.wl for mail, ~/.personal.el for IRC.
 
 ;;; Code:
 
-;; Wanderlust on iCloud mail, replying from my work address.
-;; ~/.authinfo:
-;;   machine imap.mail.me.com login USERNAME port 993 password PASSWORD
-;;   machine smtp.mail.me.com login USERNAME@icloud.com port 587 password PASSWORD
+;; Wanderlust.  The account (servers, user, From, folders) goes in ~/.wl,
+;; Wanderlust's own init file, which it loads at M-x wl; this sets only
+;; how it behaves.  Passwords come from ~/.authinfo:
+;;   machine IMAP-HOST login USERNAME port 993 password PASSWORD
+;;   machine SMTP-HOST login USERNAME port 587 password PASSWORD
 (use-package wl
   :ensure wanderlust
   :defer t
   :init
-  (setq elmo-imap4-default-server "imap.mail.me.com"
-        elmo-imap4-default-port 993
-        elmo-imap4-default-stream-type 'ssl
-        elmo-imap4-default-authenticate-type 'clear ; plain login, inside TLS
-        elmo-imap4-default-user "adam.schaefers"
-        elmo-passwd-storage-type 'auth-source
-
-        wl-smtp-connection-type 'starttls
-        wl-smtp-posting-server "smtp.mail.me.com"
-        wl-smtp-posting-port 587
-        wl-smtp-authenticate-type "plain"
-        wl-smtp-posting-user "adam.schaefers@icloud.com"
-        smtp-fqdn "obsidian.local"
-
-        wl-from "Adam Schaefers <adam.schaefers@icloud.com>"
-        wl-reply-to "Adam Schaefers <aschaefers@enchant.games>"
-        wl-default-folder "%INBOX"
-        wl-draft-folder "%Drafts"
-        wl-trash-folder "%Deleted Messages"
-        wl-fcc "%Sent Messages"
+  (setq elmo-passwd-storage-type 'auth-source
         wl-fcc-force-as-read t
         wl-stay-folder-window nil
         wl-auto-select-first t
@@ -46,27 +29,28 @@
         wl-prefetch-confirm nil
         wl-prefetch-threshold nil))
 
-;; rcirc straight to Libera over TLS, identifying with NickServ.
-;; ~/.authinfo:
-;;   machine irc.libera.chat login USERNAME port 6697 password PASSWORD
+;; rcirc.  The servers, nick and names go in ~/.personal.el (rcirc has no
+;; init file of its own); without them it joins Libera's #emacs and #rcirc
+;; over TLS as your login name.  NickServ identifies you when ~/.authinfo
+;; has the account:
+;;   machine irc.libera.chat login NICK port 6697 password PASSWORD
 (use-package rcirc
   :ensure nil
   :defer t
-  :custom
-  (rcirc-server-alist '(("irc.libera.chat"
-                         :nick "aschaefers"
-                         :port 6697
-                         :encryption tls
-                         :channels ("#kisslinux"))))
-  (rcirc-default-nick "aschaefers")
-  (rcirc-default-user-name "aschaefers")
-  (rcirc-default-full-name "Adam Schaefers")
   :config
-  ;; Only identify when ~/.authinfo has the password: a nil one would be
-  ;; sent to NickServ as "nil".
-  (when-let* ((password (auth-source-pick-first-password
-                         :host "irc.libera.chat" :user "aschaefers")))
-    (setq rcirc-authinfo `(("libera\\.chat" nickserv "aschaefers" ,password)))))
+  (defun my/rcirc-libera-authinfo ()
+    "Return an `rcirc-authinfo' entry for Libera from auth-source, or nil.
+Nil when ~/.authinfo has no password: a nil one would be sent to
+NickServ as \"nil\"."
+    (when-let* ((entry (car (auth-source-search :host "irc.libera.chat"
+                                                :require '(:user :secret)
+                                                :max 1)))
+                (secret (plist-get entry :secret)))
+      (list "libera\\.chat" 'nickserv (plist-get entry :user)
+            (if (functionp secret) (funcall secret) secret))))
+
+  (when-let* ((libera (my/rcirc-libera-authinfo)))
+    (add-to-list 'rcirc-authinfo libera)))
 
 (provide 'init-comms)
 ;;; init-comms.el ends here
