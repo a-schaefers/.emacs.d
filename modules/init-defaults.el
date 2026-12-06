@@ -25,6 +25,13 @@
     "Open init.el, the module manifest."
     (interactive)
     (find-file (expand-file-name "init.el" user-emacs-directory)))
+  (defun my/etags-regen-tags-file (root)
+    "Return the tags file for the project at ROOT, in the temp directory.
+This keeps TAGS files out of the projects and their git status.  A
+reboot clears them; the next \\[xref-find-definitions] makes them again."
+    (let ((root (file-name-as-directory (expand-file-name root))))
+      (expand-file-name (format "emacs-tags-%s" (md5 root))
+                        temporary-file-directory)))
   (defun my/delete-trailing-whitespace-on-save ()
     "Delete trailing whitespace whenever this buffer is saved.
 For `prog-mode-hook'; with `delete-trailing-lines' it also drops blank
@@ -54,7 +61,11 @@ lines at the end of the file."
         ;; sudo and TRAMP passwords are remembered for the session
         password-cache-expiry nil
         ;; ! in Dired opens the file in its desktop application
-        dired-guess-shell-alist-user '(("" "xdg-open &")))
+        dired-guess-shell-alist-user '(("" "xdg-open &"))
+        ;; M-? and C-x p g search with ripgrep, much faster than grep
+        xref-search-program 'ripgrep
+        ;; tags files go to the temp directory, not into the projects
+        etags-regen-tags-file #'my/etags-regen-tags-file)
   ;; code is saved without trailing whitespace (not text: Markdown's
   ;; two-space line breaks), and a file starting with #! turns executable
   (add-hook 'prog-mode-hook #'my/delete-trailing-whitespace-on-save)
@@ -65,6 +76,9 @@ lines at the end of the file."
   (delete-selection-mode 1)                ; typing replaces the selection
   (global-goto-address-mode 1)             ; URLs are clickable everywhere
   (electric-pair-mode 1)                   ; close brackets (paredit's own in Lisp)
+  ;; M-. M-, M-? in any language without a language server: the first
+  ;; M-. in a project tags its files with etags, and saves keep it current
+  (etags-regen-mode 1)
   ;; $EDITOR is emacsclient (see init-env), so serve it.  The first Emacs
   ;; takes the usual socket; another gets its own, and points emacsclient in
   ;; its own shells at it, so files open in the Emacs you are in.
